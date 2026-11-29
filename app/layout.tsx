@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Geist_Mono, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
+import { PricingModalProvider } from '@/components/billing/PricingModal';
 import NavbarLayout from '@/components/nav/NavbarLayout';
 import NavbarProvider from '@/components/nav/NavbarProvider';
 import { Providers } from '@/app/providers';
@@ -46,7 +47,9 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col font-sans bg-background text-foreground">
         <Providers>
           <NavbarProvider value={{ adminLinks }}>
-            <NavbarLayout>{children}</NavbarLayout>
+            <PricingModalProvider>
+              <NavbarLayout>{children}</NavbarLayout>
+            </PricingModalProvider>
           </NavbarProvider>
         </Providers>
       </body>

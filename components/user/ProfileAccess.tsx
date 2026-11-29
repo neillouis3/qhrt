@@ -10,6 +10,7 @@ import {
   LockIcon,
   PackageIcon,
 } from '@hugeicons/core-free-icons';
+import { usePricingModal } from '@/components/billing/PricingModal';
 import { BadgeMedallion } from '@/components/user/AchievementBadge';
 import { packagesPath } from '@/lib/billing/catalog';
 import type { ModuleBadge } from '@/lib/moduleBadges';
@@ -133,6 +134,8 @@ function ModuleRow({ module }: { module: AccessData['modules'][number] }) {
 }
 
 export default function ProfileAccess({ access }: { access: AccessData }) {
+  const openPricing = usePricingModal();
+
   return (
     <div className="flex flex-col gap-12">
       <div className="grid gap-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-16">
@@ -148,10 +151,14 @@ export default function ProfileAccess({ access }: { access: AccessData }) {
             </p>
           )}
           <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-            <Link href="/pricing" className="inline-flex items-center gap-1 text-brand hover:opacity-70">
+            <button
+              type="button"
+              onClick={() => openPricing?.()}
+              className="inline-flex items-center gap-1 text-brand hover:opacity-70"
+            >
               Compare packages
               <HugeiconsIcon icon={ArrowRight01Icon} size={16} strokeWidth={1.5} />
-            </Link>
+            </button>
             <Link href="/contact" className="text-muted hover:text-foreground">
               Questions about a charge?
             </Link>

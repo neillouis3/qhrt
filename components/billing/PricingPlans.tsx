@@ -15,7 +15,7 @@ const CORE_OFFERS = coreOffers();
 const BUNDLES = themedBundles();
 
 const COMPARE_ROWS: Array<{ label: string; plans: string[] }> = [
-  { label: 'Diary, practice, and check-ins', plans: ['included', 'module-sleep', 'module-life-transitions', 'program'] },
+  { label: 'Journal, practice, and check-ins', plans: ['included', 'module-sleep', 'module-life-transitions', 'program'] },
   { label: 'Starting Out', plans: ['included', 'module-sleep', 'module-life-transitions', 'program'] },
   { label: 'QHRT Foundation module', plans: ['included', 'module-sleep', 'module-life-transitions', 'program'] },
   { label: 'Badges and certificates for finished modules', plans: ['included', 'module-sleep', 'module-life-transitions', 'program'] },
@@ -37,7 +37,7 @@ const PRICING_FAQ = [
     id: 'free',
     question: 'What can I use without paying?',
     answer:
-      'Foundation stays open with any account. That includes Starting Out, the QHRT Foundation module, your diary, practice, and check-ins.',
+      'Foundation stays open with any account. That includes Starting Out, the QHRT Foundation module, your journal, practice, and check-ins.',
   },
   {
     id: 'everything',
@@ -169,7 +169,13 @@ function CompareTable() {
   );
 }
 
-export default function PricingPlans() {
+export default function PricingPlans({
+  layout = 'page',
+  onLeave,
+}: {
+  layout?: 'page' | 'modal';
+  onLeave?: () => void;
+}) {
   const router = useRouter();
   const { session } = useSession();
   const signedIn = Boolean(session);
@@ -185,24 +191,45 @@ export default function PricingPlans() {
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-16 pb-16">
+    <div className={layout === 'modal' ? 'flex min-w-0 flex-col gap-12' : 'flex min-w-0 flex-col gap-16 pb-16'}>
       <div className="flex flex-col gap-8">
         <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 2xl:grid-cols-4">
           {CORE_OFFERS.map((offer) => (
             <PlanColumn key={offer.key} offer={offer} signedIn={signedIn} onChoose={() => choose(offer)} />
           ))}
         </div>
-        <a
-          href="#compare"
-          className="mx-auto flex w-fit items-center gap-1 text-sm text-muted transition-colors hover:text-foreground"
-        >
-          Compare all features
-          <HugeiconsIcon icon={ArrowDown01Icon} size={14} strokeWidth={1.75} />
-        </a>
+        {layout === 'modal' ? (
+          <div className="mx-auto flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+            <Link
+              href="/pricing#compare"
+              onClick={() => onLeave?.()}
+              className="flex w-fit items-center gap-1 text-sm text-muted transition-colors hover:text-foreground"
+            >
+              Compare all features
+              <HugeiconsIcon icon={ArrowDown01Icon} size={14} strokeWidth={1.75} />
+            </Link>
+            <Link
+              href="/pricing#bundles"
+              onClick={() => onLeave?.()}
+              className="text-sm text-muted transition-colors hover:text-foreground"
+            >
+              Bundles
+            </Link>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => document.getElementById('compare')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            className="mx-auto flex w-fit items-center gap-1 text-sm text-muted transition-colors hover:text-foreground"
+          >
+            Compare all features
+            <HugeiconsIcon icon={ArrowDown01Icon} size={14} strokeWidth={1.75} />
+          </button>
+        )}
       </div>
 
-      {BUNDLES.length > 0 ? (
-        <section className="flex flex-col gap-6">
+      {layout === 'page' && BUNDLES.length > 0 ? (
+        <section id="bundles" className="flex scroll-mt-[calc(var(--app-navbar-height)+1.5rem)] flex-col gap-6">
           <div className="flex max-w-xl flex-col gap-2">
             <Typography type="h3" weight="normal" className="tracking-tight">
               Bundles
@@ -219,6 +246,8 @@ export default function PricingPlans() {
         </section>
       ) : null}
 
+      {layout === 'page' ? (
+      <>
       <section id="compare" className="flex min-w-0 scroll-mt-[calc(var(--app-navbar-height)+1.5rem)] flex-col gap-6">
         <Typography type="h3" weight="normal" className="tracking-tight">
           Compare plans
@@ -263,6 +292,8 @@ export default function PricingPlans() {
           .
         </Typography>
       </section>
+      </>
+      ) : null}
 
       <OfferModal offer={guestOffer} mode="guest" onClose={() => setGuestOffer(null)} />
     </div>
