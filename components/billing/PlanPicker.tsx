@@ -228,7 +228,7 @@ export function PlanPicker({
             </Typography>
           ) : null}
           <Typography type="body-sm" color="muted">
-            Foundation, diary, and practice stay open with your account.
+            Foundation, journal, and practice stay open with your account.
           </Typography>
         </div>
       ) : null}

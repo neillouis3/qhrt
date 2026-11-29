@@ -27,7 +27,7 @@ function readFields(body: Record<string, unknown>) {
 
 function fieldError(title: string, url: string) {
   if (!title) return 'Title is required';
-  if (!isValidUrl(url)) return 'Link must be an in-app path like /diary or a full https:// URL';
+  if (!isValidUrl(url)) return 'Link must be an in-app path like /journal or a full https:// URL';
   return null;
 }
 

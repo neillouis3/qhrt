@@ -79,7 +79,7 @@ export function OfferModal({
             Create an account
           </Typography>
           <Typography type="body-sm" className={quiet}>
-            Save {offer?.title ?? 'this lesson'} to an account. Foundation, diary, and practice stay open once you
+            Save {offer?.title ?? 'this lesson'} to an account. Foundation, journal, and practice stay open once you
             sign up.
           </Typography>
         </div>
@@ -115,7 +115,7 @@ export function OfferModal({
             Add {offer?.title ?? 'this lesson'}
           </Typography>
           <Typography type="body-sm" className={quiet}>
-            Foundation, diary, and practice stay available.
+            Foundation, journal, and practice stay available.
           </Typography>
         </div>
         {error ? (

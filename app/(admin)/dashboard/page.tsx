@@ -748,7 +748,7 @@ export default function AdminDashboard() {
             Mood over time
           </Typography>
           <Typography type="body-xs" color="muted" className="mb-4">
-            Average diary mood. Hover a point to read the day.
+            Average journal mood. Hover a point to read the day.
           </Typography>
           {filteredMood && filteredMood.some((d) => d.avg_mood != null) ? (
             <LineChart data={filteredMood.map((d) => ({ date: d.date, value: d.avg_mood }))} />

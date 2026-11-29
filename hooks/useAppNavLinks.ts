@@ -15,7 +15,7 @@ export function useUserNavLinks(): NavItem[] {
         name: t('nav.daily'),
         items: [
           { name: t('nav.practice'), path: '/practice' },
-          { name: t('nav.diary'), path: '/diary' },
+          { name: t('nav.diary'), path: '/journal' },
         ],
       },
     ],

@@ -23,6 +23,7 @@ const APP_PREFIXES = [
   '/assessments',
   '/lessons',
   '/diary',
+  '/journal',
   '/onboarding',
   '/starting-out',
   '/modules',

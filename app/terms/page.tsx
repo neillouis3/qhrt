@@ -17,7 +17,7 @@ const sections = [
   },
   {
     title: 'Your content',
-    body: 'What you write in sessions, preferences, and the diary belongs to you. You give us permission to store it so the product can show it back to you. Do not post anything you do not have the right to share.',
+    body: 'What you write in sessions, preferences, and the journal belongs to you. You give us permission to store it so the product can show it back to you. Do not post anything you do not have the right to share.',
   },
   {
     title: 'Acceptable use',

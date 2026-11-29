@@ -17,7 +17,7 @@ const topics = [
   },
   {
     title: 'Privacy',
-    body: 'Read how we handle the information you save in QHRT, including preferences, sessions, and diary notes.',
+    body: 'Read how we handle the information you save in QHRT, including preferences, sessions, and journal notes.',
     href: '/privacy',
     label: 'Privacy',
   },

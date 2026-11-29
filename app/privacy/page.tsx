@@ -13,7 +13,7 @@ const sections = [
   },
   {
     title: 'What we collect',
-    body: 'If you create an account, we store your email, the name you give us, and your sign-in session. As you use the product we also store your focus preferences, session responses, diary notes, and progress you choose to save.',
+    body: 'If you create an account, we store your email, the name you give us, and your sign-in session. As you use the product we also store your focus preferences, session responses, journal notes, and progress you choose to save.',
   },
   {
     title: 'How we use it',

@@ -97,6 +97,7 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith('/assessments') ||
     pathname.startsWith('/lessons') ||
     pathname.startsWith('/diary') ||
+    pathname.startsWith('/journal') ||
     pathname.startsWith('/onboarding') ||
     pathname.startsWith('/starting-out') ||
     pathname.startsWith('/modules') ||

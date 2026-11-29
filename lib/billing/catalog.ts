@@ -27,7 +27,7 @@ export const BILLING_OFFERS: BillingOffer[] = [
     title: 'Foundation',
     summary: 'Starting Out and the QHRT Foundation lesson stay open with your account.',
     details: [
-      'Diary, practice, and check-ins',
+      'Journal, practice, and check-ins',
       'Starting Out',
       'QHRT Foundation lesson',
       'Open with your account',

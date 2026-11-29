@@ -1,10 +1,5 @@
-import type { Metadata } from 'next';
-import DiaryPage from '@/components/user/DiaryPage';
-
-export const metadata: Metadata = {
-  title: 'Diary',
-};
+import { redirect } from 'next/navigation';
 
 export default function Page() {
-  return <DiaryPage />;
+  redirect('/journal');
 }

@@ -713,7 +713,7 @@ function SettingsFormBody() {
                 {exportError}
               </Typography>
             ) : null}
-            <SettingRow label={t('settings.data.download')} description="Diary, check-ins, and account details.">
+            <SettingRow label={t('settings.data.download')} description="Journal, check-ins, and account details.">
               <Button
                 size="sm"
                 variant="outline"

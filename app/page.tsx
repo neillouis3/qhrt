@@ -31,7 +31,7 @@ const features = [
   },
   {
     title: 'A private space',
-    description: 'Your reflections, diary entries, and progress stay connected to your account.',
+    description: 'Your reflections, journal entries, and progress stay connected to your account.',
     icon: ShieldCheckIcon,
   },
   {

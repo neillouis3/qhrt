@@ -170,7 +170,7 @@ export default function BundlePromoModal() {
             Compare access options
           </Link>
           <Typography type="body-xs" color="muted" className="max-w-2xl">
-            Prices are in USD and do not include applicable taxes. Foundation, your diary, and practice stay open on
+            Prices are in USD and do not include applicable taxes. Foundation, your journal, and practice stay open on
             every plan.
           </Typography>
         </div>

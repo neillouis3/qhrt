@@ -38,24 +38,31 @@ export function AssessmentGridSkeleton() {
     <UserPageShell wide="75">
       <div role="status" aria-label="Loading assessments" className="flex flex-col gap-10">
         <HeaderBones />
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {Array.from({ length: 4 }, (_, index) => (
-            <div key={index} className="relative aspect-square w-full">
-              <AppCard className="absolute inset-0 overflow-hidden p-0">
-                <div className="flex h-full flex-col">
-                  <Skeleton className="h-[42%] w-full rounded-none" />
-                  <div className="flex min-h-0 flex-1 flex-col gap-3 p-4">
-                    <Skeleton className="h-5 w-36 rounded-lg" />
-                    <Skeleton className="h-3 w-full rounded-lg" />
-                    <Skeleton className="h-3 w-4/5 rounded-lg" />
-                    <div className="mt-auto flex justify-end">
-                      <Skeleton className="h-8 w-16 rounded-lg" />
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-12">
+          <div className="hidden flex-col gap-2 lg:flex">
+            {Array.from({ length: 8 }, (_, index) => (
+              <Skeleton key={index} className="h-8 w-full rounded-xl" />
+            ))}
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {Array.from({ length: 3 }, (_, index) => (
+              <div key={index} className="relative aspect-square w-full">
+                <AppCard className="absolute inset-0 overflow-hidden p-0">
+                  <div className="flex h-full flex-col">
+                    <Skeleton className="h-[42%] w-full rounded-none" />
+                    <div className="flex min-h-0 flex-1 flex-col gap-3 p-4">
+                      <Skeleton className="h-5 w-36 rounded-lg" />
+                      <Skeleton className="h-3 w-full rounded-lg" />
+                      <Skeleton className="h-3 w-4/5 rounded-lg" />
+                      <div className="mt-auto flex justify-end">
+                        <Skeleton className="h-8 w-16 rounded-lg" />
+                      </div>
                     </div>
                   </div>
-                </div>
-              </AppCard>
-            </div>
-          ))}
+                </AppCard>
+              </div>
+            ))}
+          </div>
         </div>
         <span className="sr-only">Loading assessments</span>
       </div>
@@ -75,34 +82,33 @@ export function SessionListSkeleton() {
   );
 }
 
-export function DiarySkeleton() {
+export function JournalSkeleton() {
   return (
     <UserPageShell wide="75">
-      <div role="status" aria-label="Loading diary" className="flex flex-col gap-12">
-        <div className="flex flex-col gap-4">
-          <HeaderBones />
-          <div className="flex flex-wrap gap-5">
-            {Array.from({ length: 3 }, (_, index) => (
-              <Skeleton key={index} className="h-4 w-28 rounded-lg" />
-            ))}
+      <div role="status" aria-label="Loading journal" className="flex flex-col gap-8">
+        <Skeleton className="h-10 w-full rounded-xl md:w-80" />
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-16">
+          <div className="flex min-h-[28rem] flex-col gap-10">
+            <div className="flex flex-col gap-2">
+              <Skeleton className="h-7 w-32 rounded-lg" />
+              <Skeleton className="h-4 w-48 rounded-lg" />
+            </div>
+            <Skeleton className="h-72 w-full rounded-2xl" />
+            <div className="flex flex-col gap-3">
+              <Skeleton className="h-4 w-28 rounded-lg" />
+              <Skeleton className="h-16 w-full rounded-xl" />
+            </div>
           </div>
-        </div>
-        <div className="grid grid-cols-1 gap-12 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-16">
           <div className="flex flex-col gap-3">
             <Skeleton className="h-4 w-28 rounded-lg" />
             <div className="grid grid-cols-7 gap-1">
               {Array.from({ length: 35 }, (_, index) => (
-                <Skeleton key={index} className="aspect-square rounded-xl" />
+                <Skeleton key={index} className="aspect-square rounded-full" />
               ))}
             </div>
           </div>
-          <div className="flex min-h-[28rem] flex-col gap-6">
-            <Skeleton className="h-7 w-56 rounded-lg" />
-            <Skeleton className="h-16 w-full rounded-xl" />
-            <Skeleton className="h-32 w-full rounded-xl" />
-          </div>
         </div>
-        <span className="sr-only">Loading diary</span>
+        <span className="sr-only">Loading journal</span>
       </div>
     </UserPageShell>
   );

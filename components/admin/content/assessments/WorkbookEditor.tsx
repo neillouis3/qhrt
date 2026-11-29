@@ -92,12 +92,12 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
               className={inputClass}
             />
           </Field>
-          <Field label="Link" required hint="An in-app path like /diary, or a full https:// URL.">
+          <Field label="Link" required hint="An in-app path like /journal, or a full https:// URL.">
             <input
               type="text"
               value={url}
               onChange={(e) => setUrl(e.target.value)}
-              placeholder="/diary or https://…"
+              placeholder="/journal or https://…"
               className={inputClass}
             />
           </Field>
