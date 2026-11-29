@@ -1,9 +1,10 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import Link from 'next/link';
 import Logo from '@/components/ui/Logo';
 import { AccountMenu } from '@/components/nav/UserMenu';
+import { rememberPractice, type PracticeId } from '@/lib/practices';
 
 function ChevronLeftIcon() {
   return (
@@ -22,12 +23,18 @@ function ChevronLeftIcon() {
 export function PracticeFocusShell({
   backHref,
   backLabel,
+  practiceId,
   children,
 }: {
   backHref?: string;
   backLabel?: string;
+  practiceId?: PracticeId;
   children: ReactNode;
 }) {
+  useEffect(() => {
+    if (practiceId) rememberPractice(practiceId);
+  }, [practiceId]);
+
   return (
     <div className="relative flex h-svh flex-col overflow-hidden bg-background">
       <header className="pointer-events-auto absolute inset-x-0 top-0 z-20 flex h-[var(--app-navbar-height)] items-center justify-between px-6">

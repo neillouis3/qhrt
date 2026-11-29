@@ -55,6 +55,7 @@ export function allowedAppOrigins(request: NextRequest): Set<string> {
   add(request.url);
   add(request.nextUrl.origin);
   add(process.env.NEXT_PUBLIC_APP_ORIGIN);
+  add(process.env.NEXT_PUBLIC_SITE_ORIGIN);
 
   return origins;
 }

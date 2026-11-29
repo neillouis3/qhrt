@@ -6,6 +6,8 @@ export const hi: MessageTree = {
     home: 'होम',
     practice: 'अभ्यास',
     diary: 'डायरी',
+    daily: 'दैनिक',
+    profile: 'प्रोफ़ाइल',
     assessments: 'पाठ',
     about: 'हमारे बारे में',
     access: 'पहुंच',

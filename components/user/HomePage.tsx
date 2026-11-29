@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { buttonVariants, Typography } from '@heroui/react';
 import AppCard from '@/components/ui/AppCard';
 import CrisisResources from '@/components/ui/CrisisResources';
+import BundlePromoModal from '@/components/billing/BundlePromoModal';
 import {
   HomeDiaryStats,
   HomeMoodWeek,
@@ -313,6 +314,7 @@ export default function HomePage({
       <CrisisResources variant="compact" />
       </div>
       )}
+      {userId ? <BundlePromoModal /> : null}
     </UserPageShell>
   );
 }

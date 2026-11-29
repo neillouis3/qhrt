@@ -56,6 +56,8 @@ export function isFocusSessionPath(pathname: string | null | undefined): boolean
     /^\/assessments\/[^/]+\/?$/.test(pathname) ||
     pathname === '/breathe' ||
     pathname.startsWith('/breathe/') ||
+    pathname === '/pause' ||
+    pathname.startsWith('/pause/') ||
     pathname.startsWith('/wind-down/') ||
     pathname === '/starting-out' ||
     pathname.startsWith('/starting-out/') ||

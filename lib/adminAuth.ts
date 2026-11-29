@@ -63,7 +63,18 @@ export async function requireAdmin(request: NextRequest): Promise<null | NextRes
  */
 export async function requireUser(
   request: NextRequest
-): Promise<null | { user: { id: string; user_metadata?: Record<string, unknown> } } | NextResponse> {
+): Promise<
+  | null
+  | {
+      user: {
+        id: string;
+        user_metadata?: Record<string, unknown>;
+        created_at?: string;
+        last_sign_in_at?: string;
+      };
+    }
+  | NextResponse
+> {
   const csrf = enforceCsrf(request);
   if (csrf) return csrf;
 
@@ -81,5 +92,12 @@ export async function requireUser(
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  return { user: { id: user.id, user_metadata: user.user_metadata } };
+  return {
+    user: {
+      id: user.id,
+      user_metadata: user.user_metadata,
+      created_at: user.created_at,
+      last_sign_in_at: user.last_sign_in_at,
+    },
+  };
 }

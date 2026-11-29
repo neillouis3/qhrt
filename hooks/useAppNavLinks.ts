@@ -9,10 +9,15 @@ export function useUserNavLinks(): NavItem[] {
   return useMemo(
     () => [
       { name: t('nav.home'), path: '/home' },
-      { name: t('nav.practice'), path: '/practice' },
-      { name: t('nav.diary'), path: '/diary' },
+      { name: t('nav.profile'), path: '/profile' },
       { name: t('nav.assessments'), path: '/lessons' },
-      { name: 'Profile', path: '/profile' },
+      {
+        name: t('nav.daily'),
+        items: [
+          { name: t('nav.practice'), path: '/practice' },
+          { name: t('nav.diary'), path: '/diary' },
+        ],
+      },
     ],
     [t]
   );

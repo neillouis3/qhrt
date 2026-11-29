@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <PracticeFocusShell backHref="/practice" backLabel="Practice">
+    <PracticeFocusShell backHref="/practice" backLabel="Practice" practiceId="breathe">
       <BreathingPage />
     </PracticeFocusShell>
   );

@@ -78,31 +78,28 @@ export function SessionListSkeleton() {
 export function DiarySkeleton() {
   return (
     <UserPageShell wide="75">
-      <div role="status" aria-label="Loading diary" className="flex flex-col gap-10">
-        <HeaderBones />
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(17rem,20rem)_minmax(0,1fr)]">
-          <div className="flex flex-col gap-4">
-            <AppCard className="flex flex-col gap-4 p-5">
-              <Skeleton className="h-5 w-36 rounded-lg" />
-              <div className="grid grid-cols-7 gap-1">
-                {Array.from({ length: 35 }, (_, index) => (
-                  <Skeleton key={index} className="aspect-square rounded-xl" />
-                ))}
-              </div>
-            </AppCard>
-            <div className="grid grid-cols-2 gap-3">
-              {Array.from({ length: 2 }, (_, index) => (
-                <AppCard key={index} className="flex flex-col gap-2 px-4 py-3">
-                  <Skeleton className="h-3 w-16 rounded-lg" />
-                  <Skeleton className="h-6 w-8 rounded-lg" />
-                </AppCard>
+      <div role="status" aria-label="Loading diary" className="flex flex-col gap-12">
+        <div className="flex flex-col gap-4">
+          <HeaderBones />
+          <div className="flex flex-wrap gap-5">
+            {Array.from({ length: 3 }, (_, index) => (
+              <Skeleton key={index} className="h-4 w-28 rounded-lg" />
+            ))}
+          </div>
+        </div>
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-16">
+          <div className="flex flex-col gap-3">
+            <Skeleton className="h-4 w-28 rounded-lg" />
+            <div className="grid grid-cols-7 gap-1">
+              {Array.from({ length: 35 }, (_, index) => (
+                <Skeleton key={index} className="aspect-square rounded-xl" />
               ))}
             </div>
           </div>
           <div className="flex min-h-[28rem] flex-col gap-6">
             <Skeleton className="h-7 w-56 rounded-lg" />
             <Skeleton className="h-16 w-full rounded-xl" />
-            <Skeleton className="h-12 w-2/3 rounded-xl" />
+            <Skeleton className="h-32 w-full rounded-xl" />
           </div>
         </div>
         <span className="sr-only">Loading diary</span>

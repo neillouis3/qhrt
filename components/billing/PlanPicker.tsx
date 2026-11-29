@@ -4,14 +4,16 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button, Typography, buttonVariants } from '@heroui/react';
-import { HugeiconsIcon } from '@hugeicons/react';
-import { CheckmarkCircle02Icon } from '@hugeicons/core-free-icons';
+import { OfferBundleCard, OfferPlanCard } from '@/components/billing/OfferCards';
 import { OfferModal } from '@/components/billing/OfferModal';
 import { useSession } from '@/hooks/useSession';
 import {
   BILLING_OFFERS,
+  coreOffers,
   formatOfferPrice,
+  isThemedBundle,
   lessonsOfferPath,
+  themedBundles,
   type BillingOffer,
 } from '@/lib/billing/catalog';
 
@@ -34,91 +36,60 @@ function continueHref(offer: BillingOffer) {
   return '/packages';
 }
 
-function planCaption(offer: BillingOffer) {
-  if (offer.kind === 'included') return 'With your account';
-  if (offer.kind === 'bundle') return 'Every lesson';
-  return 'One lesson';
-}
-
-function TierPrice({ offer, featured }: { offer: BillingOffer; featured: boolean }) {
-  const paid = offer.priceCents > 0;
-  const amount = paid ? String(Math.round(offer.priceCents / 100)) : 'Included';
-  const suffix = !paid ? null : offer.interval === 'month' ? '/mo' : offer.interval === 'year' ? '/yr' : 'once';
-  const quiet = featured ? 'text-white/80' : 'text-muted';
-
-  return (
-    <div className="flex items-start gap-1">
-      {paid ? <span className={`pt-2 text-lg font-medium ${featured ? 'text-white' : 'text-foreground'}`}>$</span> : null}
-      <span className={`font-semibold tracking-tight ${paid ? 'text-5xl leading-none' : 'text-4xl leading-none'}`}>
-        {amount}
-      </span>
-      {suffix ? <span className={`self-end pb-1 text-sm ${quiet}`}>{suffix}</span> : null}
-    </div>
-  );
+function tierActionLabel(offer: BillingOffer, account: boolean, owned: boolean) {
+  if (account) {
+    if (owned) return 'Open';
+    if (offer.featured) return 'Get Everything';
+    if (isThemedBundle(offer)) return `Get ${offer.title}`;
+    return offer.kind === 'included' ? 'Get started' : `Add ${offer.title}`;
+  }
+  if (offer.kind === 'included') return 'Get started';
+  if (offer.featured) return 'Get Everything';
+  if (isThemedBundle(offer)) return `Get ${offer.title}`;
+  return `Add ${offer.title}`;
 }
 
 function TierCard({
   offer,
-  featured,
   account,
   owned,
+  signedIn,
+  emphasized,
   busy,
   disabled,
   onOpen,
 }: {
   offer: BillingOffer;
-  featured: boolean;
   account?: boolean;
   owned?: boolean;
+  signedIn?: boolean;
+  emphasized?: boolean;
   busy?: boolean;
   disabled?: boolean;
   onOpen: () => void;
 }) {
-  const className = `flex h-full w-full cursor-pointer flex-col gap-5 rounded-lg border-0 p-5 text-left font-[inherit] shadow-[0_10px_28px_-18px_rgba(15,23,42,0.45)] transition-transform hover:-translate-y-0.5 disabled:cursor-wait disabled:hover:translate-y-0 ${
-    featured
-      ? 'bg-brand text-[var(--brand-foreground)]'
-      : 'bg-default/30 text-foreground hover:bg-default/45'
-  }`;
-
-  const body = (
-    <>
-      <div className="flex flex-col gap-2">
-        <TierPrice offer={offer} featured={featured} />
-        <p className={`text-sm ${featured ? 'text-white/80' : 'text-muted'}`}>{planCaption(offer)}</p>
-      </div>
-      <ul className="flex flex-col gap-3">
-        {offer.details.map((detail) => (
-          <li key={detail} className="flex items-start gap-2.5 text-sm">
-            <HugeiconsIcon icon={CheckmarkCircle02Icon} size={18} strokeWidth={1.75} className="mt-0.5 shrink-0" />
-            <span>{detail}</span>
-          </li>
-        ))}
-      </ul>
-      {account ? (
-        <span
-          className={`mt-auto w-fit rounded-full px-3 py-1.5 text-sm ${
-            featured
-              ? 'bg-white/15 text-white'
-              : owned
-                ? 'bg-brand/10 text-brand'
-                : 'bg-foreground/5 text-foreground'
-          }`}
-        >
-          {busy ? 'Opening…' : owned ? 'Open' : 'Continue'}
-        </span>
-      ) : null}
-    </>
+  const currentPlan = !account && offer.kind === 'included' && signedIn;
+  const primary = !owned && !currentPlan && emphasized === true;
+  const action = (
+    <Button
+      size="sm"
+      variant={currentPlan ? 'tertiary' : primary ? 'primary' : 'outline'}
+      className="w-full"
+      isPending={busy}
+      isDisabled={disabled || currentPlan}
+      onPress={onOpen}
+    >
+      {currentPlan ? 'Current plan' : tierActionLabel(offer, Boolean(account), Boolean(owned))}
+    </Button>
   );
 
   return (
-    <li className="grid h-full grid-rows-[auto_1fr] gap-4">
-      <div className="flex min-h-24 flex-col gap-1 px-1">
-        <h3 className="text-2xl font-semibold tracking-tight text-foreground">{offer.title}</h3>
-        <p className="text-sm text-muted">{offer.summary}</p>
-      </div>
-      <button type="button" onClick={onOpen} className={className} disabled={disabled}>
-        {body}
-      </button>
+    <li className="h-full">
+      {isThemedBundle(offer) ? (
+        <OfferBundleCard offer={offer} action={action} />
+      ) : (
+        <OfferPlanCard offer={offer} action={action} emphasized={emphasized} />
+      )}
     </li>
   );
 }
@@ -172,6 +143,25 @@ export function PlanPicker({
   };
 
   if (layout === 'tiers') {
+    const tierCard = (offer: BillingOffer) => (
+      <TierCard
+        key={offer.key}
+        offer={offer}
+        account={variant === 'account'}
+        owned={entitled.has(offer.key)}
+        signedIn={signedIn}
+        emphasized={
+          highlightSlug
+            ? offer.unlocks.includes(highlightSlug) && offer.kind === 'module'
+            : offer.featured === true
+        }
+        busy={busyKey === offer.key}
+        disabled={Boolean(busyKey)}
+        onOpen={() => openTier(offer)}
+      />
+    );
+    const bundles = themedBundles(plans);
+
     return (
       <section id="pricing" className="flex scroll-mt-[var(--app-navbar-height)] flex-col gap-12">
         {heading || intro || (moreHref && moreLabel) ? (
@@ -198,25 +188,25 @@ export function PlanPicker({
           </div>
         ) : null}
 
-        <ul className="grid grid-cols-1 items-stretch gap-x-5 gap-y-10 sm:grid-cols-2 xl:grid-cols-4">
-          {plans.map((offer) => {
-            const featured = highlightSlug
-              ? offer.unlocks.includes(highlightSlug) && offer.kind !== 'bundle'
-              : offer.featured === true;
-            return (
-              <TierCard
-                key={offer.key}
-                offer={offer}
-                featured={featured}
-                account={variant === 'account'}
-                owned={entitled.has(offer.key)}
-                busy={busyKey === offer.key}
-                disabled={Boolean(busyKey)}
-                onOpen={() => openTier(offer)}
-              />
-            );
-          })}
+        <ul className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 2xl:grid-cols-4">
+          {coreOffers(plans).map(tierCard)}
         </ul>
+
+        {bundles.length > 0 ? (
+          <div className="flex flex-col gap-6">
+            <div className="flex max-w-xl flex-col gap-2">
+              <Typography type="h3" weight="normal" className="tracking-tight">
+                Bundles
+              </Typography>
+              <Typography type="body" color="muted">
+                Modules grouped around what you are going through. One payment for the set.
+              </Typography>
+            </div>
+            <ul className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 2xl:grid-cols-3">
+              {bundles.map(tierCard)}
+            </ul>
+          </div>
+        ) : null}
 
         <OfferModal offer={guestOffer} mode="guest" onClose={() => setGuestOffer(null)} />
       </section>

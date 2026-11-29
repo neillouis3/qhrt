@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { missingRelation } from '@/lib/apiError';
+import { sharedCookieDomain } from '@/lib/hosts';
 import { supabaseServer } from '@/lib/supabaseClient';
 import {
   BILLING_OFFERS,
@@ -81,7 +82,9 @@ export async function entitlementCookieValue(userId: string, keys: Iterable<stri
 
 export function applyEntitlementCookie(response: NextResponse, value: string | null, secure: boolean) {
   if (!value) return;
+  const domain = sharedCookieDomain();
   response.cookies.set(ENTITLEMENT_COOKIE, value, {
+    ...(domain ? { domain } : {}),
     httpOnly: true,
     sameSite: 'lax',
     path: '/',

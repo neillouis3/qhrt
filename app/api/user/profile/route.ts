@@ -3,7 +3,12 @@ import type { NextRequest } from 'next/server';
 import { requireUser } from '@/lib/adminAuth';
 import { createUserClient, supabaseServer } from '@/lib/supabaseClient';
 import { apiError } from '@/lib/apiError';
-import { BILLING_OFFERS, INCLUDED_MODULE_SLUGS } from '@/lib/billing/catalog';
+import {
+  BILLING_OFFERS,
+  INCLUDED_MODULE_SLUGS,
+  formatOfferPrice,
+  moduleAccessFromKeys,
+} from '@/lib/billing/catalog';
 import { issueCertificateKey, moduleEarnedAt } from '@/lib/certificates';
 import { cookiesFromRequest, entitledOfferKeys } from '@/lib/billing/access';
 import { loadModules, withUserCompletions } from '@/lib/modules';
@@ -96,7 +101,7 @@ export async function GET(request: NextRequest) {
       entitledOfferKeys(userId, cookiesFromRequest(request)),
       supabaseServer
         .from('billing_entitlements')
-        .select('offer_key, granted_at, expires_at')
+        .select('offer_key, source, granted_at, expires_at')
         .eq('user_id', userId),
     ]);
 
@@ -131,36 +136,54 @@ export async function GET(request: NextRequest) {
           };
         })
     );
-    const entitlementByKey = new Map<string, { grantedAt: string | null; expiresAt: string | null }>();
+    const unearned = modules
+      .filter((module) => module.lessons.length > 0 && !moduleEarnedAt(module.lessons))
+      .map((module) => ({
+        id: module.id,
+        slug: module.slug,
+        title: module.title,
+        badge: module.badge,
+        lessonsDone: module.lessons.filter((lesson) => Boolean(lesson.completedAt)).length,
+        lessonsTotal: module.lessons.length,
+      }));
+    const entitlementByKey = new Map<
+      string,
+      { grantedAt: string | null; expiresAt: string | null; source: string | null }
+    >();
     if (!entitlementRows.error) {
       for (const item of entitlementRows.data ?? []) {
         if (typeof item.offer_key !== 'string') continue;
         entitlementByKey.set(item.offer_key, {
           grantedAt: typeof item.granted_at === 'string' ? item.granted_at : null,
           expiresAt: typeof item.expires_at === 'string' ? item.expires_at : null,
+          source: typeof item.source === 'string' ? item.source : null,
         });
       }
     }
     const titleBySlug = new Map(modules.map((module) => [module.slug, module.title]));
     const completedAtBySlug = new Map<string, string>();
-    for (const module of modules) {
-      if (module.lessons.length === 0) continue;
-      const finished = module.lessons.every((lesson) => Boolean(lesson.completedAt));
+    for (const course of modules) {
+      if (course.lessons.length === 0) continue;
+      const finished = course.lessons.every((lesson) => Boolean(lesson.completedAt));
       if (!finished) continue;
-      const latest = module.lessons
+      const latest = course.lessons
         .map((lesson) => lesson.completedAt)
         .filter((value): value is string => Boolean(value))
         .sort()
         .at(-1);
-      if (latest) completedAtBySlug.set(module.slug, latest);
+      if (latest) completedAtBySlug.set(course.slug, latest);
     }
     const included = new Set<string>(INCLUDED_MODULE_SLUGS);
     const purchasedOffers = BILLING_OFFERS.filter(
       (offer) => offer.kind !== 'included' && entitlementKeys.has(offer.key)
     );
-    const moduleSlugs = BILLING_OFFERS.filter((offer) => offer.kind === 'module').flatMap((offer) =>
-      offer.unlocks.filter((slug) => slug !== '*')
-    );
+    const moduleSlugs = [
+      ...new Set(
+        BILLING_OFFERS.filter((offer) => offer.kind !== 'included').flatMap((offer) =>
+          offer.unlocks.filter((slug) => slug !== '*')
+        )
+      ),
+    ];
     const purchases = moduleSlugs.flatMap((slug) => {
       if (included.has(slug)) return [];
       const direct = purchasedOffers.find((offer) => offer.unlocks.includes(slug));
@@ -178,6 +201,40 @@ export async function GET(request: NextRequest) {
           completedAt: completedAtBySlug.get(slug) ?? null,
         },
       ];
+    });
+    const ownedOffers = purchasedOffers.map((offer) => {
+      const entitlement = entitlementByKey.get(offer.key);
+      return {
+        key: offer.key,
+        title: offer.title,
+        summary: offer.summary,
+        price: formatOfferPrice(offer),
+        priceCents: offer.priceCents,
+        grantedAt: entitlement?.grantedAt ?? null,
+        expiresAt: entitlement?.expiresAt ?? null,
+        source: entitlement?.source ?? null,
+      };
+    });
+    const accessModules = modules.map((course) => {
+      const isIncluded = included.has(course.slug);
+      const via = isIncluded
+        ? null
+        : (purchasedOffers.find((offer) => offer.unlocks.includes(course.slug)) ??
+          purchasedOffers.find((offer) => offer.unlocks.includes('*')));
+      return {
+        slug: course.slug,
+        title: course.title,
+        badge: course.badge,
+        status: isIncluded
+          ? ('included' as const)
+          : moduleAccessFromKeys(course.slug, entitlementKeys) === 'open'
+            ? ('owned' as const)
+            : ('locked' as const),
+        via: via?.title ?? null,
+        lessonsDone: course.lessons.filter((lesson) => Boolean(lesson.completedAt)).length,
+        lessonsTotal: course.lessons.length,
+        completedAt: completedAtBySlug.get(course.slug) ?? null,
+      };
     });
     const recent = [
       ...(recentAssessments.error
@@ -211,6 +268,10 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(
       {
+        account: {
+          joinedAt: text(userResult.user.created_at),
+          lastActiveAt: recent[0]?.at ?? text(userResult.user.last_sign_in_at),
+        },
         onboarding: {
           completed: Boolean(row?.intake_completed),
           age: number(meta.age),
@@ -238,7 +299,15 @@ export async function GET(request: NextRequest) {
           recent,
         },
         achievements,
-        purchases,
+        unearned,
+        access: {
+          offers: ownedOffers,
+          modules: accessModules,
+          purchases,
+          spentCents: ownedOffers
+            .filter((offer) => offer.source === 'stripe' || offer.source === 'helcim')
+            .reduce((total, offer) => total + offer.priceCents, 0),
+        },
       },
       { headers: { 'cache-control': 'private, no-store, max-age=0' } }
     );

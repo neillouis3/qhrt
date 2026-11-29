@@ -56,6 +56,48 @@ const PRESET_ICONS = {
   'body-arm': BicepsFlexedIcon,
 } as const;
 
+export function BadgeMedallion({
+  title,
+  badge,
+  className = 'size-16',
+  iconSize = 26,
+  muted = false,
+}: {
+  title: string;
+  badge?: ModuleBadge | null;
+  className?: string;
+  iconSize?: number;
+  muted?: boolean;
+}) {
+  const preset = badge?.preset ?? 'star';
+  const imageUrl = badge?.imageUrl ?? null;
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const showImage = Boolean(imageUrl) && failedUrl !== imageUrl;
+
+  return (
+    <span
+      className={`grid shrink-0 place-items-center overflow-hidden rounded-full ${
+        muted ? 'bg-default/50 text-muted' : 'text-white shadow-[0_8px_24px_-12px_rgba(0,0,0,0.45)]'
+      } ${className}`}
+      style={muted ? undefined : { background: medallionFill(medallionFor(title, preset)) }}
+      aria-hidden
+    >
+      {showImage ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={imageUrl ?? undefined}
+          alt=""
+          className={`size-full object-contain ${muted ? 'opacity-40 grayscale' : ''}`}
+          draggable={false}
+          onError={() => setFailedUrl(imageUrl)}
+        />
+      ) : (
+        <HugeiconsIcon icon={PRESET_ICONS[preset]} size={iconSize} strokeWidth={1.75} />
+      )}
+    </span>
+  );
+}
+
 export default function AchievementBadge({
   title,
   href,
@@ -107,7 +149,7 @@ export default function AchievementBadge({
         <Typography
           type="body-sm"
           weight="medium"
-          className={`max-w-36 leading-5 ${compact ? '' : 'flex min-h-10 items-center'}`}
+          className={`max-w-36 leading-5 ${compact ? '' : 'flex min-h-10 items-center justify-center text-center'}`}
         >
           {title}
         </Typography>

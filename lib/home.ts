@@ -103,7 +103,7 @@ export function idlePracticeNext(practiceTime?: string | null): HomeNext {
   return {
     kind: 'practice',
     title: 'A short practice',
-    description: 'Breathe, settle, ground through your senses, or tense and release a muscle group.',
+    description: 'Pause, breathe, settle, or come back through your senses and muscles.',
     cta: 'Practice',
     href: '/practice',
   };

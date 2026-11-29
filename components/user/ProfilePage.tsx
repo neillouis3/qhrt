@@ -1,29 +1,35 @@
-'use client';
+﻿'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { Typography, buttonVariants } from '@heroui/react';
-import { HugeiconsIcon } from '@hugeicons/react';
+import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
 import {
-  ArrowRight01Icon,
+  BookOpen01Icon,
+  Calendar03Icon,
+  CheckListIcon,
+  Clock01Icon,
+  Note04Icon,
   PencilEdit02Icon,
+  Sun03Icon,
 } from '@hugeicons/core-free-icons';
-import UserAvatar from '@/components/ui/UserAvatar';
 import UserPageShell from '@/components/layout/UserPageShell';
 import AchievementBadge from '@/components/user/AchievementBadge';
+import ProfileAccess, { type AccessData } from '@/components/user/ProfileAccess';
 import { useSession } from '@/hooks/useSession';
 import { certificateHref } from '@/lib/certificateHref';
-import { fullNameFromUser } from '@/lib/userName';
+import { avatarSrcFromUser } from '@/lib/userAvatar';
+import { fullNameFromUser, initialsFromUser } from '@/lib/userName';
 import type { ModuleBadge } from '@/lib/moduleBadges';
-import {
-  ONBOARDING_PRACTICE_TIMES,
-  ONBOARDING_RESOURCES,
-  labelFor,
-} from '@/lib/onboarding';
+import { ONBOARDING_PRACTICE_TIMES, labelFor } from '@/lib/onboarding';
 
 type ProfileUser = NonNullable<ReturnType<typeof useSession>['session']>['user'];
 
 type ProfileData = {
+  account?: {
+    joinedAt: string | null;
+    lastActiveAt: string | null;
+  };
   onboarding: {
     completed: boolean;
     preferredResources: string[];
@@ -51,61 +57,82 @@ type ProfileData = {
     badge?: ModuleBadge | null;
     certificateKey: string | null;
   }>;
-  purchases: Array<{
-    key: string;
-    module: string;
-    purchasedAt: string | null;
-    packageTitle: string;
-    expiresAt: string | null;
-    completedAt: string | null;
-  }>;
+  access?: AccessData;
 };
 
-function ChipList({ items }: { items: string[] }) {
-  return (
-    <div className="flex flex-wrap gap-2">
-      {items.map((item) => (
-        <span key={item} className="rounded-full bg-default/40 px-3 py-1.5 text-sm">
-          {item}
-        </span>
-      ))}
-    </div>
-  );
-}
+const TABS = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'access', label: 'Access' },
+] as const;
 
-function ActivityDate({ value }: { value: string }) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  return (
-    <Typography type="body-xs" color="muted" className="shrink-0">
-      {date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-    </Typography>
-  );
-}
+type ProfileTab = (typeof TABS)[number]['id'];
 
-function Metric({ value, label }: { value: string | number; label: string }) {
-  return (
-    <div className="flex flex-col gap-1">
-      <Typography type="h4" weight="normal">
-        {value}
-      </Typography>
-      <Typography type="body-xs" color="muted">
-        {label}
-      </Typography>
-    </div>
-  );
-}
+const ACTIVITY_ICONS: Record<string, IconSvgElement> = {
+  Chapter: BookOpen01Icon,
+  Diary: Note04Icon,
+};
 
-function tableDate(value: string | null) {
+function formatWhen(value: string | null) {
   if (!value) return '';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function formatJoined(value: string | null) {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return `Joined ${date.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}`;
+}
+
+function formatActive(value: string | null) {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((startOfDay(new Date()) - startOfDay(date)) / 86_400_000);
+  if (days <= 0) return 'Active today';
+  if (days === 1) return 'Active yesterday';
+  if (days < 7) return `Active ${days} days ago`;
+  if (days < 30) return `Active ${Math.floor(days / 7)} ${days < 14 ? 'week' : 'weeks'} ago`;
+  return `Active ${date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
+}
+
+function practiceLabel(id: string | null | undefined) {
+  if (!id) return '';
+  if (id === 'whenever') return 'Practices whenever possible';
+  const label = labelFor(ONBOARDING_PRACTICE_TIMES, id);
+  return label ? `Practices in the ${label.toLowerCase()}` : '';
+}
+
+function MetaItem({ icon, label }: { icon: IconSvgElement; label: string }) {
+  return (
+    <span className="flex items-center gap-1.5 text-sm text-muted">
+      <HugeiconsIcon icon={icon} size={16} strokeWidth={1.5} />
+      {label}
+    </span>
+  );
+}
+
+function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="flex min-w-0 flex-col gap-5">
+      <div className="flex items-baseline justify-between gap-4">
+        <Typography type="h5" weight="normal">
+          {title}
+        </Typography>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
 }
 
 function ProfileView({ user }: { user: ProfileUser }) {
   const [data, setData] = useState<ProfileData | null>(null);
   const [error, setError] = useState('');
+  const [tab, setTab] = useState<ProfileTab>('overview');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -130,11 +157,14 @@ function ProfileView({ user }: { user: ProfileUser }) {
       ?.split(';')
       .map((item) => item.trim())
       .filter(Boolean) ?? [];
-  const support =
-    onboarding?.preferredResources
-      .map((id) => labelFor(ONBOARDING_RESOURCES, id))
-      .filter((item): item is string => Boolean(item)) ?? [];
-  const practiceTime = labelFor(ONBOARDING_PRACTICE_TIMES, onboarding?.practiceTime);
+  const meta = [
+    { icon: Calendar03Icon, label: formatJoined(data?.account?.joinedAt ?? null) },
+    { icon: Clock01Icon, label: formatActive(data?.account?.lastActiveAt ?? null) },
+    { icon: Sun03Icon, label: practiceLabel(onboarding?.practiceTime) },
+  ].filter((item) => item.label);
+  const recent = data?.activity.recent.filter((item) => item.type !== 'Check-in').slice(0, 6) ?? [];
+  const avatarSrc = avatarSrcFromUser(user);
+  const name = fullNameFromUser(user, 'Your profile');
 
   return (
     <UserPageShell wide="75">
@@ -145,211 +175,132 @@ function ProfileView({ user }: { user: ProfileUser }) {
       ) : null}
 
       {data ? (
-        <div className="flex flex-col gap-10">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-            <UserAvatar user={user} className="size-16 shrink-0 bg-default/40 text-lg" />
-            <div className="min-w-0 flex-1">
-              <Typography type="h4" weight="normal" className="truncate">
-                {fullNameFromUser(user, 'Not provided')}
-              </Typography>
-              <Typography type="body-sm" color="muted" className="truncate">
-                {user.email}
-              </Typography>
+        <div className="flex flex-col gap-12">
+          <header className="flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-8">
+            <span className="grid size-28 shrink-0 place-items-center overflow-hidden rounded-full bg-brand/10 text-3xl text-brand">
+              {avatarSrc ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={avatarSrc} alt="" className="size-full object-cover" />
+              ) : (
+                initialsFromUser(user)
+              )}
+            </span>
+            <div className="flex min-w-0 flex-1 flex-col gap-3">
+              <div className="flex flex-col gap-1">
+                <h1 className="text-3xl font-normal tracking-tight">{name}</h1>
+                <p className="text-sm text-muted">{user.email}</p>
+              </div>
+              {meta.length > 0 ? (
+                <div className="flex flex-wrap gap-x-5 gap-y-1">
+                  {meta.map((item) => (
+                    <MetaItem key={item.label} icon={item.icon} label={item.label} />
+                  ))}
+                </div>
+              ) : null}
+              {focus.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                  {focus.map((item) => (
+                    <span key={item} className="rounded-full bg-default/40 px-3 py-1 text-xs">
+                      {item}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
             </div>
             <Link
-              href="/settings?tab=profile"
-              className={`${buttonVariants({ size: 'sm', variant: 'outline' })} w-fit shrink-0`}
+              href={onboarding?.completed ? '/settings?tab=profile' : '/onboarding'}
+              className={`${buttonVariants({ size: 'sm', variant: onboarding?.completed ? 'outline' : 'primary' })} w-fit shrink-0 self-start rounded-full px-4 sm:self-center`}
             >
-              <HugeiconsIcon icon={PencilEdit02Icon} size={16} strokeWidth={1.5} />
-              Edit
+              {onboarding?.completed ? <HugeiconsIcon icon={PencilEdit02Icon} size={16} strokeWidth={1.5} /> : null}
+              {onboarding?.completed ? 'Edit profile' : 'Complete onboarding'}
             </Link>
-          </div>
+          </header>
 
-          <section className="flex flex-col gap-4">
-            <div className="flex items-end justify-between gap-4">
-              <div>
-                <Typography type="h4" weight="normal">
-                  Purchases
-                </Typography>
-                <Typography type="body-sm" color="muted">
-                  Modules you have opened, and when that access ends.
-                </Typography>
-              </div>
-              <Link href="/pricing" className="inline-flex shrink-0 items-center gap-1 text-sm text-brand hover:opacity-70">
-                View pricing
-                <HugeiconsIcon icon={ArrowRight01Icon} size={16} strokeWidth={1.5} />
-              </Link>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[52rem] text-left text-sm">
-                <thead>
-                  <tr className="border-b border-foreground/10 text-xs text-muted">
-                    <th className="px-5 py-3 font-medium">Module Purchased</th>
-                    <th className="px-5 py-3 font-medium">Date Purchased</th>
-                    <th className="px-5 py-3 font-medium">Package Purchased</th>
-                    <th className="px-5 py-3 font-medium">Package Expiration Date</th>
-                    <th className="px-5 py-3 font-medium">Module Completed</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.purchases.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="px-5 py-3.5 text-muted">
-                        No purchases yet.
-                      </td>
-                    </tr>
-                  ) : (
-                    data.purchases.map((purchase) => (
-                      <tr key={purchase.key} className="border-b border-foreground/10 last:border-b-0">
-                        <td className="px-5 py-3.5">{purchase.module}</td>
-                        <td className="px-5 py-3.5 text-muted">{tableDate(purchase.purchasedAt)}</td>
-                        <td className="px-5 py-3.5 text-muted">{purchase.packageTitle}</td>
-                        <td className="px-5 py-3.5 text-muted">{tableDate(purchase.expiresAt)}</td>
-                        <td className="px-5 py-3.5 text-muted">{tableDate(purchase.completedAt)}</td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          <div className="flex flex-wrap gap-x-12 gap-y-6">
-            <Metric
-              value={
-                data.activity.totalLessons > 0
-                  ? `${data.activity.lessonsCompleted}/${data.activity.totalLessons}`
-                  : data.activity.lessonsCompleted
-              }
-              label="Chapters complete"
-            />
-            <Metric value={data.activity.diaryEntries} label="Diary entries" />
-          </div>
-
-          {data.achievements.length > 0 ? (
-            <section className="flex flex-col gap-4">
-              <div>
-                <Typography type="h4" weight="normal">
-                  Achievements
-                </Typography>
-                <Typography type="body-sm" color="muted">
-                  Earned by completing a module.
-                </Typography>
-              </div>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4">
-                {data.achievements.map((achievement) => (
-                  <AchievementBadge
-                    key={achievement.id}
-                    title={achievement.title}
-                    earnedAt={achievement.earnedAt}
-                    badge={achievement.badge}
-                    href={achievement.certificateKey ? certificateHref(achievement.certificateKey) : undefined}
-                  />
-                ))}
-              </div>
-            </section>
+          {onboarding?.goals ? (
+            <p className="-mt-4 max-w-2xl text-sm leading-6 text-muted">
+              <span className="text-foreground">Working on: </span>
+              {onboarding.goals}
+            </p>
           ) : null}
 
-          <div className="grid gap-8 lg:grid-cols-2">
-            <section className="flex flex-col gap-4">
-              <Typography type="h4" weight="normal">
-                Program priorities
-              </Typography>
-              <div className="flex flex-col gap-5">
-                {onboarding?.goals ? (
-                  <div className="flex flex-col gap-2">
-                    <Typography type="body-xs" color="muted">
-                      Goal
-                    </Typography>
-                    <Typography type="body-sm" className="whitespace-pre-line leading-6">
-                      {onboarding.goals}
-                    </Typography>
-                  </div>
-                ) : null}
-                {focus.length > 0 ? (
-                  <div className="flex flex-col gap-2">
-                    <Typography type="body-xs" color="muted">
-                      Focus areas
-                    </Typography>
-                    <ChipList items={focus} />
-                  </div>
-                ) : null}
-                {support.length > 0 || practiceTime ? (
-                  <div className="flex flex-col gap-2">
-                    <Typography type="body-xs" color="muted">
-                      Preferred support
-                    </Typography>
-                    <ChipList
-                      items={[...support, ...(practiceTime ? [`Practice time: ${practiceTime}`] : [])]}
-                    />
-                  </div>
-                ) : null}
-                {!onboarding?.completed ? (
-                  <div className="flex flex-col items-start gap-3">
-                    <Typography type="body-sm">Program priorities are not set yet.</Typography>
-                    <Typography type="body-xs" color="muted">
-                      Complete onboarding to add your goals and focus areas.
-                    </Typography>
-                    <Link href="/onboarding" className={buttonVariants({ size: 'sm', variant: 'primary' })}>
-                      Complete onboarding
-                    </Link>
-                  </div>
-                ) : !onboarding.goals && focus.length === 0 && support.length === 0 && !practiceTime ? (
-                  <Typography type="body-sm" color="muted">
-                    No program priorities are saved yet.
-                  </Typography>
-                ) : null}
-              </div>
-            </section>
-
-            <section className="flex flex-col gap-4">
-              <Typography type="h4" weight="normal">
-                Recent activity
-              </Typography>
-              <div className="flex flex-col gap-4">
-                {data.activity.recent.filter((item) => item.type !== 'Check-in').length > 0 ? (
-                  <ul className="flex flex-col gap-4">
-                    {data.activity.recent
-                      .filter((item) => item.type !== 'Check-in')
-                      .map((item) => (
-                      <li key={item.id} className="flex items-start justify-between gap-4">
-                        <div className="min-w-0">
-                          <Typography type="body-sm" className="truncate">
-                            {item.title}
-                          </Typography>
-                          <Typography type="body-xs" color="muted">
-                            {item.type}
-                          </Typography>
-                        </div>
-                        <ActivityDate value={item.at} />
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <Typography type="body-sm" color="muted">
-                    Completed chapters and diary entries will appear here.
-                  </Typography>
-                )}
-              </div>
-            </section>
+          <div role="tablist" aria-label="Profile" className="flex gap-1">
+            {TABS.map((item) => {
+              const selected = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => setTab(item.id)}
+                  className={`rounded-full px-4 py-1.5 text-sm transition-colors ${
+                    selected ? 'bg-foreground text-background' : 'text-muted hover:bg-default/40 hover:text-foreground'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
           </div>
 
-          <nav className="flex flex-wrap gap-x-6 gap-y-3" aria-label="Profile actions">
-            {[
-              { href: '/lessons', label: 'Open modules' },
-              { href: '/diary', label: 'Open diary' },
-              { href: '/practice', label: 'Open practice' },
-            ].map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="inline-flex items-center gap-1 text-sm hover:opacity-65"
-              >
-                {item.label}
-                <HugeiconsIcon icon={ArrowRight01Icon} size={16} strokeWidth={1.5} className="text-muted" />
-              </Link>
-            ))}
-          </nav>
+          <div role="tabpanel">
+            {tab === 'overview' ? (
+              <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
+                <Section
+                  title="Certificates"
+                  action={
+                    data.achievements.length > 0 ? (
+                      <Link href="/profile/certificates" className="text-sm text-muted hover:text-foreground">
+                        See all {data.achievements.length}
+                      </Link>
+                    ) : null
+                  }
+                >
+                  {data.achievements.length > 0 ? (
+                    <div className="grid grid-cols-3 gap-4">
+                      {data.achievements.slice(0, 3).map((achievement) => (
+                        <AchievementBadge
+                          key={achievement.id}
+                          compact
+                          title={achievement.title}
+                          earnedAt={achievement.earnedAt}
+                          badge={achievement.badge}
+                          href={achievement.certificateKey ? certificateHref(achievement.certificateKey) : undefined}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-muted">Finish every chapter in a module to earn its certificate.</p>
+                  )}
+                </Section>
+
+                <Section title="Recent activity">
+                  {recent.length > 0 ? (
+                    <ul className="flex flex-col gap-4">
+                      {recent.map((item) => (
+                        <li key={item.id} className="flex items-center gap-3">
+                          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-default/40">
+                            <HugeiconsIcon icon={ACTIVITY_ICONS[item.type] ?? CheckListIcon} size={16} strokeWidth={1.5} />
+                          </span>
+                          <div className="flex min-w-0 flex-1 flex-col">
+                            <span className="truncate text-sm">{item.title}</span>
+                            <span className="text-xs text-muted">{item.type}</span>
+                          </div>
+                          <span className="shrink-0 text-xs text-muted tabular-nums">{formatWhen(item.at)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-sm text-muted">Finished chapters and diary entries will show up here.</p>
+                  )}
+                </Section>
+              </div>
+            ) : null}
+
+            {tab === 'access' ? (
+              data.access ? <ProfileAccess access={data.access} /> : null
+            ) : null}
+          </div>
         </div>
       ) : (
         <div className="h-48 animate-pulse rounded-lg bg-default/30" />

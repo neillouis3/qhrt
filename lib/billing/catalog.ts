@@ -70,6 +70,39 @@ export const BILLING_OFFERS: BillingOffer[] = [
     unlocks: ['life-transitions'],
   },
   {
+    key: 'bundle-heartbreak',
+    kind: 'bundle',
+    title: 'Heartbreak',
+    summary: 'For a breakup, a loss, or an ending, and the restless nights that come with it.',
+    details: ['Life Transitions module', 'Sleep module', 'Two guided reflections', 'One payment'],
+    priceCents: 5900,
+    currency: 'usd',
+    interval: null,
+    unlocks: ['life-transitions', 'sleep'],
+  },
+  {
+    key: 'bundle-sleep-problems',
+    kind: 'bundle',
+    title: 'Sleep Problems',
+    summary: 'For nights that run late and days that feel heavy in the body.',
+    details: ['Sleep module', 'Body Composition module', 'Sleep reflection', 'One payment'],
+    priceCents: 5900,
+    currency: 'usd',
+    interval: null,
+    unlocks: ['sleep', 'body-composition'],
+  },
+  {
+    key: 'bundle-fresh-start',
+    kind: 'bundle',
+    title: 'Fresh Start',
+    summary: 'For a move, a new role, or a new chapter, and how you feel in your body through it.',
+    details: ['Life Transitions module', 'Body Composition module', 'Life Transitions reflection', 'One payment'],
+    priceCents: 5900,
+    currency: 'usd',
+    interval: null,
+    unlocks: ['life-transitions', 'body-composition'],
+  },
+  {
     key: PROGRAM_OFFER_KEY,
     kind: 'bundle',
     title: 'Everything',
@@ -95,6 +128,33 @@ export const PACKAGES_INTRO =
 
 export function getOffer(key: string): BillingOffer | undefined {
   return BILLING_OFFERS.find((offer) => offer.key === key);
+}
+
+/** A bundle that opens a set of modules, not the full program. */
+export function isThemedBundle(offer: BillingOffer): boolean {
+  return offer.kind === 'bundle' && !offer.unlocks.includes('*');
+}
+
+/** Foundation, single modules, and Everything. */
+export function coreOffers(offers: BillingOffer[] = BILLING_OFFERS): BillingOffer[] {
+  return offers.filter((offer) => !isThemedBundle(offer));
+}
+
+export function themedBundles(offers: BillingOffer[] = BILLING_OFFERS): BillingOffer[] {
+  return offers.filter(isThemedBundle);
+}
+
+/** Savings against buying each module on its own. Null when a module has no single price. */
+export function bundleSavingsCents(offer: BillingOffer): number | null {
+  if (!isThemedBundle(offer)) return null;
+  let total = 0;
+  for (const slug of offer.unlocks) {
+    const single = BILLING_OFFERS.find((item) => item.kind === 'module' && item.unlocks.includes(slug));
+    if (!single) return null;
+    total += single.priceCents;
+  }
+  const savings = total - offer.priceCents;
+  return savings > 0 ? savings : null;
 }
 
 export function purchasableOffers(): BillingOffer[] {

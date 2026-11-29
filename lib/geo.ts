@@ -1,4 +1,5 @@
 import type { NextRequest } from 'next/server';
+import { sharedCookieDomain } from '@/lib/hosts';
 
 /** ISO country we keep this program out of. */
 export const BLOCKED_COUNTRY = 'CA';
@@ -140,13 +141,16 @@ export async function isCanadaBlocked(request: NextRequest): Promise<boolean> {
 }
 
 export function geoBypassCookieOptions(): {
+  domain?: string;
   httpOnly: boolean;
   secure: boolean;
   sameSite: 'lax';
   path: string;
   maxAge: number;
 } {
+  const domain = sharedCookieDomain();
   return {
+    ...(domain ? { domain } : {}),
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',

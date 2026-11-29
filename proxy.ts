@@ -7,6 +7,8 @@ import {
   safeNextPath,
   UNAVAILABLE_PATH,
 } from '@/lib/geo';
+import { requestHostOrigin } from '@/lib/appOrigin';
+import { isAppPath, isMarketingPath, splitHosts } from '@/lib/hosts';
 import {
   createRequestClient,
   hasSupabaseAuthCookie,
@@ -22,6 +24,28 @@ function canadaUnavailableRedirect(request: NextRequest) {
   const response = NextResponse.redirect(dest);
   response.headers.set('X-Robots-Tag', 'noindex, nofollow');
   return response;
+}
+
+function splitHostRedirect(request: NextRequest): NextResponse | null {
+  const hosts = splitHosts();
+  const { pathname, search } = request.nextUrl;
+  if (!hosts || pathname.startsWith('/api/') || isGeoExemptPath(pathname)) return null;
+
+  const current = requestHostOrigin(request);
+  const host = current ? new URL(current).host : request.nextUrl.host;
+
+  if (host === hosts.site.host && isAppPath(pathname)) {
+    return NextResponse.redirect(new URL(`${pathname}${search}`, hosts.app));
+  }
+  if (host === hosts.app.host && pathname === '/') {
+    return NextResponse.redirect(
+      hasSupabaseAuthCookie(request) ? new URL('/home', hosts.app) : new URL('/', hosts.site)
+    );
+  }
+  if (host === hosts.app.host && isMarketingPath(pathname)) {
+    return NextResponse.redirect(new URL(`${pathname}${search}`, hosts.site));
+  }
+  return null;
 }
 
 export async function proxy(request: NextRequest) {
@@ -54,6 +78,9 @@ export async function proxy(request: NextRequest) {
     }
     return canadaUnavailableRedirect(request);
   }
+
+  const hostRedirect = splitHostRedirect(request);
+  if (hostRedirect) return hostRedirect;
 
   // Skip API routes and static files — they don't need session checks.
   if (pathname.startsWith('/api/')) {

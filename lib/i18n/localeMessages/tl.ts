@@ -6,6 +6,8 @@ export const tl: MessageTree = {
     home: 'Home',
     practice: 'Pagsasanay',
     diary: 'Talaarawan',
+    daily: 'Araw-araw',
+    profile: 'Profile',
     assessments: 'Mga aralin',
     about: 'Tungkol sa amin',
     access: 'Access',

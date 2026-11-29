@@ -144,11 +144,11 @@ export default function CertificatePage({ certificateKey }: { certificateKey: st
     <UserPageShell wide="75">
       <div className="certificate-print-hide flex flex-col gap-6">
         <Link
-          href="/profile"
+          href="/profile/certificates"
           className="flex w-fit items-center gap-1 text-sm text-muted transition-opacity hover:opacity-60"
         >
           <HugeiconsIcon icon={ArrowLeft01Icon} size={18} strokeWidth={1.5} />
-          Profile
+          Certificates
         </Link>
         <PageHeader
           title={data?.title ?? 'Certificate'}

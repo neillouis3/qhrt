@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createServerClient } from '@supabase/ssr';
 import type { NextRequest } from 'next/server';
+import { sharedCookieDomain } from '@/lib/hosts';
 
 function isOpaqueApiKey(key: string): boolean {
   return key.startsWith('sb_publishable_') || key.startsWith('sb_secret_');
@@ -90,8 +91,10 @@ export function createRequestClient(
   setAll?: (cookies: CookieToSet[]) => void
 ): SupabaseClient {
   const { url, publishableKey } = requirePublicEnv();
+  const domain = sharedCookieDomain();
   return createServerClient(url, publishableKey, {
     global: { fetch: fetchWithoutOpaqueBearer(publishableKey) },
+    ...(domain ? { cookieOptions: { domain } } : {}),
     cookies: {
       getAll() {
         return request.cookies.getAll();

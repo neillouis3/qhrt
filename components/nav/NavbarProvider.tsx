@@ -2,9 +2,20 @@
 
 import { createContext, useContext } from 'react';
 
-export interface NavItem {
+export interface NavLink {
   name: string;
   path: string;
+}
+
+export interface NavGroup {
+  name: string;
+  items: NavLink[];
+}
+
+export type NavItem = NavLink | NavGroup;
+
+export function isNavGroup(item: NavItem): item is NavGroup {
+  return 'items' in item;
 }
 
 export interface NavbarLinksContextValue {
