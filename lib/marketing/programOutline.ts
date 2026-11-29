@@ -80,7 +80,7 @@ export const OUTLINE_MODULES: OutlineModule[] = [
   {
     module: 3,
     title: 'Emotional Resiliency Education',
-    href: '/lessons',
+    href: '/modules/emotional-resiliency',
     chapters: [
       {
         chapter: 1,
