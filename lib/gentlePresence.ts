@@ -2,6 +2,8 @@ import { toDateKey } from '@/lib/dateKey';
 
 export interface GentlePresence {
   daysThisWeek: number;
+  /** Consecutive days they signed in or opened the app, ending today or yesterday. */
+  streakDays: number;
   /** ISO date keys (YYYY-MM-DD) in the rolling 7-day window that had activity. */
   activeDays: string[];
 }
@@ -20,6 +22,28 @@ function datesFromTimestamps(values: Array<string | null | undefined>): string[]
   return keys;
 }
 
+function shiftDateKey(dateKey: string, days: number): string {
+  const date = new Date(`${dateKey}T12:00:00`);
+  date.setDate(date.getDate() + days);
+  return toDateKey(date);
+}
+
+/** Consecutive open days. Today counts. Yesterday still counts until they miss a day. */
+export function consecutiveOpenStreak(days: string[], todayKey = toDateKey(new Date())): number {
+  const set = new Set(days);
+  let cursor = todayKey;
+  if (!set.has(cursor)) {
+    cursor = shiftDateKey(todayKey, -1);
+    if (!set.has(cursor)) return 0;
+  }
+  let count = 0;
+  while (set.has(cursor)) {
+    count += 1;
+    cursor = shiftDateKey(cursor, -1);
+  }
+  return count;
+}
+
 function weekWindow(todayKey: string): string[] {
   const keys: string[] = [];
   const today = new Date(`${todayKey}T12:00:00`);
@@ -35,11 +59,14 @@ export function buildGentlePresence({
   diaryEntryDates,
   activityTimestamps = [],
   extraDates = [],
+  openDates = [],
   todayKey = toDateKey(new Date()),
 }: {
   diaryEntryDates: string[];
   activityTimestamps?: Array<string | null | undefined>;
   extraDates?: string[];
+  /** Days they signed in or opened the app. */
+  openDates?: string[];
   todayKey?: string;
 }): GentlePresence {
   const window = weekWindow(todayKey);
@@ -50,9 +77,11 @@ export function buildGentlePresence({
     ...datesFromTimestamps(activityTimestamps),
     ...extraDates,
   ]).filter((key) => windowSet.has(key));
+  const opens = uniqueDateKeys(openDates.length > 0 ? openDates : extraDates);
 
   return {
     daysThisWeek: allDays.length,
+    streakDays: consecutiveOpenStreak(opens, todayKey),
     activeDays: allDays.sort(),
   };
 }

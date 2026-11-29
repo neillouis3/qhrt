@@ -11,6 +11,7 @@ import {
 } from '@/lib/billing/catalog';
 import { issueCertificateKey, moduleEarnedAt } from '@/lib/certificates';
 import { cookiesFromRequest, entitledOfferKeys } from '@/lib/billing/access';
+import { buildHomeDiaryStats } from '@/lib/diaryStats';
 import { loadModules, withUserCompletions } from '@/lib/modules';
 
 function text(value: unknown): string | null {
@@ -66,6 +67,7 @@ export async function GET(request: NextRequest) {
       recentAssessments,
       recentLessons,
       recentDiary,
+      diaryRows,
       entitlementKeys,
       entitlementRows,
     ] = await Promise.all([
@@ -98,6 +100,12 @@ export async function GET(request: NextRequest) {
         .eq('user_id', userId)
         .order('created_at', { ascending: false })
         .limit(4),
+      db
+        .from('diary_entries')
+        .select('entry_date, mood, created_at')
+        .eq('user_id', userId)
+        .order('entry_date', { ascending: false })
+        .limit(120),
       entitledOfferKeys(userId, cookiesFromRequest(request)),
       supabaseServer
         .from('billing_entitlements')
@@ -257,8 +265,8 @@ export async function GET(request: NextRequest) {
         ? []
         : (recentDiary.data ?? []).map((item) => ({
             id: `diary-${item.id}`,
-            type: 'Diary',
-            title: 'Diary entry',
+            type: 'Journal',
+            title: 'Journal entry',
             at: item.created_at ?? `${item.entry_date}T12:00:00`,
           }))),
     ]
@@ -291,6 +299,15 @@ export async function GET(request: NextRequest) {
           goals: personalGoals(row?.goals),
           completedAt: text(row?.intake_date),
         },
+        diaryStats: buildHomeDiaryStats(
+          diaryRows.error
+            ? []
+            : (diaryRows.data ?? []).flatMap((item) =>
+                typeof item.entry_date === 'string' && typeof item.created_at === 'string'
+                  ? [{ entry_date: item.entry_date, mood: typeof item.mood === 'number' ? item.mood : null, created_at: item.created_at }]
+                  : []
+              )
+        ),
         activity: {
           lessonsCompleted: lessons.error ? 0 : (lessons.count ?? 0),
           totalLessons: lessonTotal.error ? 0 : (lessonTotal.count ?? 0),

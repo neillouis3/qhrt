@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
@@ -13,6 +13,7 @@ import {
   PencilEdit02Icon,
   Sun03Icon,
 } from '@hugeicons/core-free-icons';
+import { HomeDiaryStats } from '@/components/home/HomeDashboardSections';
 import UserPageShell from '@/components/layout/UserPageShell';
 import AchievementBadge from '@/components/user/AchievementBadge';
 import ProfileAccess, { type AccessData } from '@/components/user/ProfileAccess';
@@ -21,11 +22,13 @@ import { certificateHref } from '@/lib/certificateHref';
 import { avatarSrcFromUser } from '@/lib/userAvatar';
 import { fullNameFromUser, initialsFromUser } from '@/lib/userName';
 import type { ModuleBadge } from '@/lib/moduleBadges';
+import type { HomeDiaryStats as HomeDiaryStatsData } from '@/lib/diaryStats';
 import { ONBOARDING_PRACTICE_TIMES, labelFor } from '@/lib/onboarding';
 
 type ProfileUser = NonNullable<ReturnType<typeof useSession>['session']>['user'];
 
 type ProfileData = {
+  diaryStats?: HomeDiaryStatsData;
   account?: {
     joinedAt: string | null;
     lastActiveAt: string | null;
@@ -245,6 +248,8 @@ function ProfileView({ user }: { user: ProfileUser }) {
 
           <div role="tabpanel">
             {tab === 'overview' ? (
+              <div className="flex flex-col gap-12">
+              {data.diaryStats ? <HomeDiaryStats stats={data.diaryStats} /> : null}
               <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
                 <Section
                   title="Certificates"
@@ -291,9 +296,10 @@ function ProfileView({ user }: { user: ProfileUser }) {
                       ))}
                     </ul>
                   ) : (
-                    <p className="text-sm text-muted">Finished chapters and diary entries will show up here.</p>
+                    <p className="text-sm text-muted">Finished chapters and journal entries will show up here.</p>
                   )}
                 </Section>
+              </div>
               </div>
             ) : null}
 

@@ -1,14 +1,21 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { createUserClient } from '@/lib/supabaseClient';
+import { createUserClient, supabaseServer } from '@/lib/supabaseClient';
 import { requireUser } from '@/lib/adminAuth';
-import { buildHomeActivity, buildHomeTutorial, pickHomeNext } from '@/lib/home';
+import { buildHomeActivity, buildHomeTutorial, nextLessonHomeNext, pickHomeNext } from '@/lib/home';
 import { buildHomeDiaryStats } from '@/lib/diaryStats';
 import { practiceTimeFromUser, homeCheckInFromUser } from '@/lib/userSettings';
 import { buildGentlePresence } from '@/lib/gentlePresence';
 import { pinnedFromUserMetadata } from '@/lib/pinnedPractices';
-import { buildCheckInWeek, homeCheckInDayFromUser, presenceDaysFromUserMetadata } from '@/lib/homeCheckIn';
-import { loadModules } from '@/lib/modules';
+import { toDateKey } from '@/lib/dateKey';
+import {
+  appendPresenceDay,
+  buildCheckInWeek,
+  homeCheckInDayFromUser,
+  presenceDaysFromUserMetadata,
+} from '@/lib/homeCheckIn';
+import { canOpenModule, cookiesFromRequest } from '@/lib/billing/access';
+import { loadModules, withUserCompletions } from '@/lib/modules';
 
 /**
  * GET — next step for Home, plus intake progress.
@@ -22,13 +29,8 @@ export async function GET(request: NextRequest) {
   const db = createUserClient(request);
 
   try {
-    const [progressRes, assessmentsRes, submissionsRes, diaryRes] = await Promise.all([
+    const [progressRes, submissionsRes, diaryRes] = await Promise.all([
       db.from('user_progress').select('intake_completed').eq('user_id', userId).maybeSingle(),
-      db
-        .from('assessments')
-        .select('id, slug, title, description, kind')
-        .eq('is_active', true)
-        .order('display_order', { ascending: true }),
       db
         .from('assessment_submissions')
         .select('id, created_at, assessment_id, assessments(slug, title)')
@@ -43,29 +45,7 @@ export async function GET(request: NextRequest) {
     ]);
 
     const submissions = submissionsRes.error ? [] : (submissionsRes.data ?? []);
-    const takenIds = new Set(submissions.map((s: { assessment_id: string }) => s.assessment_id));
-    let assessmentRows: { id: string; slug: string; title: string; description: string | null; kind?: string }[] =
-      assessmentsRes.error ? [] : (assessmentsRes.data ?? []);
-    if (assessmentsRes.error && (assessmentsRes.error.code === '42703' || assessmentsRes.error.code === 'PGRST204')) {
-      const retry = await db
-        .from('assessments')
-        .select('id, slug, title, description')
-        .eq('is_active', true)
-        .order('display_order', { ascending: true });
-      assessmentRows = retry.error ? [] : (retry.data ?? []);
-    }
-    const nextAssessment =
-      assessmentRows.find(
-        (a: { id: string; kind?: string; slug?: string }) =>
-          a.kind !== 'readiness' && a.slug !== 'program-readiness' && !takenIds.has(a.id)
-      ) ?? null;
-
     const intakeCompleted = Boolean(progressRes.data?.intake_completed);
-    const next = pickHomeNext({
-      intakeCompleted,
-      nextAssessment,
-      practiceTime: practiceTimeFromUser(userResult.user) || null,
-    });
 
     const activityRows = submissions.map((row) => {
       const nested = row.assessments as { slug?: string; title?: string } | { slug?: string; title?: string }[] | null;
@@ -78,11 +58,6 @@ export async function GET(request: NextRequest) {
       };
     }).filter((row) => row.slug && row.slug !== 'program-readiness');
 
-    const activity = buildHomeActivity({
-      submissions: activityRows,
-      excludeHref: next.kind === 'assessment' ? next.href : null,
-    });
-
     const diaryEntries = diaryRes.error ? [] : (diaryRes.data ?? []);
     const diaryStats = buildHomeDiaryStats(diaryEntries);
 
@@ -93,25 +68,63 @@ export async function GET(request: NextRequest) {
     });
 
     const userMeta = (userResult.user.user_metadata ?? {}) as Record<string, unknown>;
+    const today = toDateKey(new Date());
+    let openDays = presenceDaysFromUserMetadata(userMeta);
+    if (!openDays.includes(today)) {
+      openDays = appendPresenceDay(openDays, today);
+      const { error: presenceError } = await supabaseServer.auth.admin.updateUserById(userId, {
+        user_metadata: { ...userMeta, presence_days: openDays },
+      });
+      if (presenceError) console.error('[api/user/dashboard] presence day:', presenceError);
+    }
+    const signedInAt = userResult.user.last_sign_in_at;
+    const signInDay = signedInAt ? toDateKey(new Date(signedInAt)) : null;
     const gentlePresence = buildGentlePresence({
       diaryEntryDates: diaryEntries.map((row: { entry_date: string }) => row.entry_date),
       activityTimestamps: activityRows.map((row) => row.created_at),
-      extraDates: presenceDaysFromUserMetadata(userMeta),
+      extraDates: openDays,
+      openDates: signInDay ? [...openDays, signInDay] : openDays,
     });
     const pins = pinnedFromUserMetadata(userMeta);
     const checkInWeek = homeCheckInFromUser(userResult.user)
       ? buildCheckInWeek(userMeta)
       : [];
     const checkIn = homeCheckInDayFromUser(userResult.user);
-    let modules: Array<{ id: string; slug: string; title: string; description: string | null; lessons: Array<{ id: string; position: number; title: string; description: string | null; kind: string; href: string }> }> = [];
+    let modules: Array<{
+      id: string;
+      slug: string;
+      title: string;
+      description: string | null;
+      displayOrder: number;
+      access: 'open' | 'locked';
+      lessons: Array<{
+        id: string;
+        position: number;
+        title: string;
+        description: string | null;
+        kind: string;
+        href: string;
+        completedAt: string | null;
+      }>;
+    }> = [];
     try {
       const loaded = await loadModules();
       if ('modules' in loaded) {
-        modules = loaded.modules.map((module) => ({
+        const withProgress = await withUserCompletions(loaded.modules, userId);
+        const cookies = cookiesFromRequest(request);
+        const withAccess = await Promise.all(
+          withProgress.map(async (module) => {
+            const access = await canOpenModule(userId, module.slug, cookies);
+            return { ...module, access: access.open ? ('open' as const) : ('locked' as const) };
+          })
+        );
+        modules = withAccess.map((module) => ({
           id: module.id,
           slug: module.slug,
           title: module.title,
           description: module.description,
+          displayOrder: module.displayOrder,
+          access: module.access,
           lessons: module.lessons.map((lesson) => ({
             id: lesson.id,
             position: lesson.position,
@@ -119,12 +132,23 @@ export async function GET(request: NextRequest) {
             description: lesson.description,
             kind: lesson.kind,
             href: lesson.href,
+            completedAt: lesson.completedAt,
           })),
         }));
       }
     } catch (moduleErr) {
       console.error('[api/user/dashboard] modules:', moduleErr);
     }
+
+    const next = pickHomeNext({
+      intakeCompleted,
+      nextLesson: nextLessonHomeNext(modules),
+      practiceTime: practiceTimeFromUser(userResult.user) || null,
+    });
+    const activity = buildHomeActivity({
+      submissions: activityRows,
+      excludeHref: next.kind === 'assessment' ? next.href : null,
+    });
 
     return NextResponse.json(
       {

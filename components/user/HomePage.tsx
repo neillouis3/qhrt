@@ -3,29 +3,35 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { buttonVariants, Typography } from '@heroui/react';
+import { Typography, buttonVariants } from '@heroui/react';
+import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
+import {
+  ArrowRight01Icon,
+  BookOpen01Icon,
+  Note04Icon,
+  Leaf01Icon,
+  UserIcon,
+} from '@hugeicons/core-free-icons';
 import AppCard from '@/components/ui/AppCard';
+import CoverWash from '@/components/ui/CoverWash';
 import CrisisResources from '@/components/ui/CrisisResources';
 import BundlePromoModal from '@/components/billing/BundlePromoModal';
 import {
-  HomeDiaryStats,
   HomeMoodWeek,
-  HomePinned,
   HomeTutorial,
   readSeenNotificationIds,
   UserGreeting,
 } from '@/components/home/HomeDashboardSections';
+import HomeAnnouncement from '@/components/home/HomeAnnouncement';
 import SessionRow from '@/components/session/SessionRow';
 import { useLocale } from '@/context/LocaleContext';
 import UserPageShell from '@/components/layout/UserPageShell';
 import { idlePracticeNext, type HomeActivityItem, type HomeNext, type TutorialStep } from '@/lib/home';
-import type { HomeDiaryStats as HomeDiaryStatsData } from '@/lib/diaryStats';
 import type { GentlePresence } from '@/lib/gentlePresence';
 import type { CheckInWeekDay, HomeCheckInValue } from '@/lib/homeCheckIn';
 import { readStartingOutDone, withStartingOutStatus } from '@/lib/startingOut';
 import type { LearningModule } from '@/lib/modules';
 import type { PinnedPractice } from '@/lib/pinnedPractices';
-import { usePinnedPractices } from '@/hooks/usePinnedPractices';
 import type { NameSource } from '@/lib/userName';
 import { homeCheckInFromUser, practiceTimeFromUser } from '@/lib/userSettings';
 import { statusLabel } from '@/lib/sessionUi';
@@ -34,7 +40,6 @@ export interface HomeDashboardData {
   next?: HomeNext;
   activity?: HomeActivityItem[];
   tutorial?: TutorialStep[];
-  diaryStats?: HomeDiaryStatsData;
   gentlePresence?: GentlePresence;
   pins?: PinnedPractice[];
   checkInWeek?: CheckInWeekDay[];
@@ -61,8 +66,8 @@ interface HomePageProps {
 }
 
 const BROWSE_HREFS = [
-  { key: 'diary', href: '/diary', tone: 'bloom' },
-  { key: 'assessments', href: '/assessments', tone: 'meadow' },
+  { key: 'diary', href: '/journal', tone: 'bloom' },
+  { key: 'assessments', href: '/lessons', tone: 'meadow' },
   { key: 'breathe', href: '/breathe', tone: 'mist' },
   { key: 'practice', href: '/practice', tone: 'dusk' },
 ] as const;
@@ -75,6 +80,13 @@ function BrowseWash({ tone }: { tone: (typeof BROWSE_HREFS)[number]['tone'] }) {
       <span className="browse-card-wash__blob browse-card-wash__blob--c" />
     </div>
   );
+}
+
+function nextIcon(href: string): IconSvgElement {
+  if (href.startsWith('/diary') || href.startsWith('/journal')) return Note04Icon;
+  if (href.startsWith('/onboarding')) return UserIcon;
+  if (href.startsWith('/modules') || href.startsWith('/lessons')) return BookOpen01Icon;
+  return Leaf01Icon;
 }
 
 function fallbackNext(intakeCompleted: boolean, practiceTime?: string | null): HomeNext {
@@ -90,40 +102,33 @@ function fallbackNext(intakeCompleted: boolean, practiceTime?: string | null): H
   return idlePracticeNext(practiceTime);
 }
 
+function ongoingModules(modules: LearningModule[]) {
+  return modules
+    .filter((module) => module.access !== 'locked' && module.lessons.length > 0)
+    .map((module) => {
+      const done = module.lessons.filter((lesson) => lesson.completedAt).length;
+      const total = module.lessons.length;
+      const nextLesson = module.lessons
+        .slice()
+        .sort((a, b) => a.position - b.position)
+        .find((lesson) => !lesson.completedAt);
+      return {
+        module,
+        done,
+        total,
+        href: nextLesson?.href ?? `/modules/${module.slug}`,
+      };
+    })
+    .filter((item) => item.done < item.total)
+    .sort(
+      (a, b) =>
+        Number(b.done > 0) - Number(a.done > 0) || a.module.displayOrder - b.module.displayOrder
+    );
+}
+
 function actionForStatus(status: string): { label: string; variant: 'primary' | 'outline' } {
   if (status === 'completed') return { label: 'View', variant: 'outline' };
   return { label: 'Resume', variant: 'outline' };
-}
-
-function HomeShortcuts() {
-  const { t } = useLocale();
-
-  return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      <AppCard className="p-5">
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1">
-            <AppCard.Title className="font-normal tracking-tight">{t('home.shortcuts.focusTitle')}</AppCard.Title>
-            <AppCard.Description>{t('home.shortcuts.focusDescription')}</AppCard.Description>
-          </div>
-          <Link href="/assessments" className={`${buttonVariants({ size: 'sm', variant: 'outline' })} w-fit`}>
-            {t('home.shortcuts.focusCta')}
-          </Link>
-        </div>
-      </AppCard>
-      <AppCard className="p-5">
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1">
-            <AppCard.Title className="font-normal tracking-tight">{t('home.shortcuts.diaryTitle')}</AppCard.Title>
-            <AppCard.Description>{t('home.shortcuts.diaryDescription')}</AppCard.Description>
-          </div>
-          <Link href="/diary" className={`${buttonVariants({ size: 'sm', variant: 'outline' })} w-fit`}>
-            {t('home.shortcuts.diaryCta')}
-          </Link>
-        </div>
-      </AppCard>
-    </div>
-  );
 }
 
 export default function HomePage({
@@ -141,21 +146,21 @@ export default function HomePage({
   const [tutorial, setTutorial] = useState<TutorialStep[]>(() =>
     withStartingOutStatus(initialDashboard?.tutorial ?? [], readStartingOutDone(userId))
   );
-  const [diaryStats, setDiaryStats] = useState<HomeDiaryStatsData | null>(() => initialDashboard?.diaryStats ?? null);
   const [loading, setLoading] = useState(() => initialDashboard == null && Boolean(userId));
   const [gentlePresence, setGentlePresence] = useState<GentlePresence | null>(
     () => initialDashboard?.gentlePresence ?? null
   );
-  const [unpinningKey, setUnpinningKey] = useState<string | null>(null);
-  const { pins, syncPins, togglePin } = usePinnedPractices(initialDashboard?.pins ?? []);
   const [checkInWeek, setCheckInWeek] = useState<CheckInWeekDay[]>(() => initialDashboard?.checkInWeek ?? []);
   const [modules, setModules] = useState<LearningModule[]>(() => initialDashboard?.modules ?? []);
   const [seenIds] = useState<string[]>(() => readSeenNotificationIds(userId));
   const skipInitialFetch = useRef(initialDashboard != null);
   const showCheckIn = homeCheckInFromUser(user);
+  const ongoing = ongoingModules(modules);
   const currentTutorial = tutorial.find((step) => step.status === 'current');
   const nextStepRepeatsTutorial =
     !intakeCompleted || (currentTutorial != null && currentTutorial.href === next.href);
+  const showSuggestedNext =
+    next.kind !== 'assessment' && !nextStepRepeatsTutorial && ongoing[0]?.href !== next.href;
 
   const fetchNext = useCallback(async () => {
     try {
@@ -165,9 +170,7 @@ export default function HomePage({
       if (data.next) setNext(data.next);
       if (data.activity) setActivity(data.activity);
       if (data.tutorial) setTutorial(withStartingOutStatus(data.tutorial, readStartingOutDone(userId)));
-      if (data.diaryStats) setDiaryStats(data.diaryStats);
       if (data.gentlePresence) setGentlePresence(data.gentlePresence);
-      if (data.pins) syncPins(data.pins);
       if (Array.isArray(data.checkInWeek)) setCheckInWeek(data.checkInWeek);
       if (Array.isArray(data.modules)) setModules(data.modules);
     } catch (err) {
@@ -175,23 +178,7 @@ export default function HomePage({
     } finally {
       setLoading(false);
     }
-  }, [syncPins, userId]);
-
-  const handleUnpin = async (pin: PinnedPractice) => {
-    setUnpinningKey(pin.key);
-    try {
-      await togglePin({
-        kind: pin.kind,
-        id: pin.id,
-        title: pin.title,
-        href: pin.href,
-      });
-    } catch (err) {
-      console.error('[HomePage] Unpin failed:', err);
-    } finally {
-      setUnpinningKey(null);
-    }
-  };
+  }, [userId]);
 
   useEffect(() => {
     if (skipInitialFetch.current) {
@@ -218,35 +205,97 @@ export default function HomePage({
         initialSeenIds={seenIds}
       />
 
+      <HomeAnnouncement userId={userId} />
+
       {showCheckIn && checkInWeek.length > 0 ? (
         <HomeMoodWeek week={checkInWeek} />
       ) : null}
 
-      {nextStepRepeatsTutorial ? null : (
-        <div className="flex flex-col gap-2">
-          <Typography type="body-xs" color="muted">
-            {t('home.nextStep.label')}
+      {ongoing.length > 0 ? (
+        <div className="flex flex-col gap-3">
+          <Typography type="body" className="font-normal">
+            {t('home.continue.title')}
           </Typography>
-          <AppCard className="p-5">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex min-w-0 flex-col gap-1">
-                  <AppCard.Title className="font-normal tracking-tight">{next.title}</AppCard.Title>
-                  <AppCard.Description>{next.description}</AppCard.Description>
+          <div className="flex flex-wrap items-stretch gap-3">
+            {ongoing.map((item) => (
+              <AppCard key={item.module.id} className="flex w-full max-w-sm flex-col overflow-hidden p-0">
+                <CoverWash seed={item.module.slug} band />
+                <div className="flex flex-1 flex-col gap-3 p-4">
+                  <Typography type="body" className="font-medium tracking-tight">
+                    {item.module.title}
+                  </Typography>
+                  <div className="flex max-w-xs flex-col gap-1.5">
+                    <div className="h-1 overflow-hidden rounded-full bg-foreground/10">
+                      <div
+                        className="h-full rounded-full bg-foreground/45"
+                        style={{ width: `${Math.round((item.done / item.total) * 100)}%` }}
+                      />
+                    </div>
+                    <Typography type="body-xs" color="muted">
+                      {t('home.continue.chapters', { done: item.done, total: item.total })}
+                    </Typography>
+                  </div>
+                  <Link
+                    href={item.href}
+                    className={`${buttonVariants({ size: 'sm', variant: 'primary' })} mt-auto w-fit`}
+                  >
+                    {t('home.continue.cta')}
+                  </Link>
                 </div>
-                <Link href={next.href} className={`${buttonVariants({ size: 'sm', variant: 'outline' })} shrink-0`}>
-                  {next.cta}
+              </AppCard>
+            ))}
+            <AppCard className="flex w-full max-w-sm flex-col overflow-hidden p-0">
+              <CoverWash seed="all-modules" band />
+              <div className="flex flex-1 flex-col gap-3 p-4">
+                <Typography type="body" className="font-medium tracking-tight">
+                  {t('home.continue.all')}
+                </Typography>
+                <Typography type="body-sm" color="muted">
+                  {t('home.continue.allDetail')}
+                </Typography>
+                <Link
+                  href="/lessons"
+                  className={`${buttonVariants({ size: 'sm', variant: 'primary' })} mt-auto w-fit`}
+                >
+                  {t('home.continue.allCta')}
                 </Link>
               </div>
             </AppCard>
+          </div>
         </div>
-      )}
+      ) : null}
+
+      {showSuggestedNext ? (
+        <div className="flex flex-col gap-3">
+          <Typography type="body" className="font-normal">
+            {t('home.nextStep.label')}
+          </Typography>
+          <Link
+            href={next.href}
+            className="group flex max-w-2xl items-center gap-4 rounded-2xl bg-default/30 px-4 py-3.5 transition-colors hover:bg-default/50"
+          >
+            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-background text-foreground">
+              <HugeiconsIcon icon={nextIcon(next.href)} size={20} strokeWidth={1.5} />
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="text-sm font-medium">{next.title}</span>
+              <span className="line-clamp-1 text-sm text-muted">{next.description}</span>
+            </span>
+            <span className="flex shrink-0 items-center gap-1 text-sm text-muted transition-colors group-hover:text-foreground">
+              {next.cta}
+              <HugeiconsIcon
+                icon={ArrowRight01Icon}
+                size={16}
+                strokeWidth={1.5}
+                className="transition-transform group-hover:translate-x-0.5"
+              />
+            </span>
+          </Link>
+        </div>
+      ) : null}
 
       {tutorial.length > 0 ? (
         <HomeTutorial steps={withFoundationLesson(tutorial, modules)} />
-      ) : null}
-
-      {pins.length > 0 ? (
-        <HomePinned pins={pins} onUnpin={(pin) => void handleUnpin(pin)} unpinningKey={unpinningKey} />
       ) : null}
 
       {activity.length > 0 ? (
@@ -257,7 +306,6 @@ export default function HomePage({
             <div className="flex flex-col gap-3">
               {activity.map((item) => {
                 const action = actionForStatus(item.status);
-                const pinKind = item.kind;
                 return (
                   <SessionRow
                     key={`${item.kind}-${item.id}`}
@@ -266,29 +314,16 @@ export default function HomePage({
                     status={statusLabel(item.status)}
                     actionLabel={action.label}
                     actionVariant={action.variant}
-                    pinned={pins.some((pin) => pin.kind === pinKind && pin.id === item.id)}
-                    onTogglePin={() =>
-                      void togglePin({
-                        kind: pinKind,
-                        id: item.id,
-                        title: item.title,
-                        href: item.href,
-                      }).catch((err) => console.error('[HomePage] Pin failed:', err))
-                    }
                     onAction={() => router.push(item.href)}
                   />
                 );
               })}
             </div>
           </div>
-      ) : intakeCompleted ? (
-        <HomeShortcuts />
       ) : null}
 
-      {diaryStats ? <HomeDiaryStats stats={diaryStats} /> : null}
-
       <div className="flex flex-col gap-3">
-        <Typography type="body-xs" color="muted">
+        <Typography type="body" className="font-normal">
           {t('home.browse.title')}
         </Typography>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">

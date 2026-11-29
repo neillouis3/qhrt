@@ -8,12 +8,6 @@ export interface HomeNext {
   href: string;
 }
 
-export interface HomeAssessment {
-  slug: string;
-  title: string;
-  description: string | null;
-}
-
 export interface HomeAssessmentActivity {
   id: string;
   slug: string;
@@ -50,11 +44,11 @@ function activityAt(value: string | null | undefined, fallback: string): number 
 
 export function pickHomeNext({
   intakeCompleted,
-  nextAssessment,
+  nextLesson,
   practiceTime,
 }: {
   intakeCompleted: boolean;
-  nextAssessment: HomeAssessment | null;
+  nextLesson?: HomeNext | null;
   practiceTime?: string | null;
 }): HomeNext {
   if (!intakeCompleted) {
@@ -67,18 +61,57 @@ export function pickHomeNext({
     };
   }
 
-  if (nextAssessment) {
+  if (nextLesson) return nextLesson;
+
+  return idlePracticeNext(practiceTime);
+}
+
+export function nextLessonHomeNext(
+  modules: Array<{
+    title: string;
+    description: string | null;
+    displayOrder: number;
+    access?: 'open' | 'locked';
+    lessons: Array<{
+      position: number;
+      title: string;
+      description: string | null;
+      href: string;
+      completedAt: string | null;
+    }>;
+  }>
+): HomeNext | null {
+  const open = modules
+    .filter((module) => module.access !== 'locked' && module.lessons.length > 0)
+    .map((module) => ({
+      module,
+      done: module.lessons.filter((lesson) => lesson.completedAt).length,
+    }))
+    .filter((item) => item.done < item.module.lessons.length)
+    .sort((a, b) => a.module.displayOrder - b.module.displayOrder);
+
+  const continuing = [...open].sort((a, b) => Number(b.done > 0) - Number(a.done > 0))[0];
+  const ordered = [
+    ...open.filter((entry) => entry.done === 0 && entry.module !== continuing?.module),
+    ...open.filter((entry) => entry.done > 0 && entry.module !== continuing?.module),
+  ];
+
+  for (const item of ordered) {
+    const lesson = item.module.lessons
+      .slice()
+      .sort((a, b) => a.position - b.position)
+      .find((entry) => !entry.completedAt && !entry.href.startsWith('/assessments/'));
+    if (!lesson) continue;
     return {
-      kind: 'assessment',
-      title: nextAssessment.title,
-      description:
-        nextAssessment.description ?? 'A short self-check that points you to a matching workbook.',
-      cta: 'Start',
-      href: `/assessments/${nextAssessment.slug}`,
+      kind: 'practice',
+      title: item.module.title,
+      description: lesson.title,
+      cta: item.done > 0 ? 'Continue' : 'Start',
+      href: lesson.href,
     };
   }
 
-  return idlePracticeNext(practiceTime);
+  return null;
 }
 
 export function idlePracticeNext(practiceTime?: string | null): HomeNext {
@@ -86,18 +119,18 @@ export function idlePracticeNext(practiceTime?: string | null): HomeNext {
     return {
       kind: 'practice',
       title: 'A line for this morning',
-      description: 'Write one note in the diary before the day gets loud.',
-      cta: 'Diary',
-      href: '/diary',
+      description: 'Write one note in your journal before the day gets loud.',
+      cta: 'Journal',
+      href: '/journal',
     };
   }
   if (practiceTime === 'afternoon') {
     return {
       kind: 'practice',
       title: 'Explore a focus area',
-      description: 'Choose a topic and work through a standard coaching workbook at your pace.',
-      cta: 'Lessons',
-      href: '/assessments',
+      description: 'Open the module library and pick the next one to start.',
+      cta: 'Modules',
+      href: '/lessons',
     };
   }
   return {
@@ -169,9 +202,9 @@ const TUTORIAL_STEPS: Array<{
   },
   {
     id: 'diary',
-    title: 'Write in your diary',
+    title: 'Write in your journal',
     description: 'A line about how today is going.',
-    defaultHref: '/diary',
+    defaultHref: '/journal',
   },
 ];
 

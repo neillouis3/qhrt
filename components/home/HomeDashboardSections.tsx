@@ -2,13 +2,11 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { Button, Typography, buttonVariants } from '@heroui/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { FlashIcon, Notification01Icon, ThumbsDownIcon, ThumbsUpIcon } from '@hugeicons/core-free-icons';
 import Modal from '@/components/ui/Modal';
 import AppCard from '@/components/ui/AppCard';
-import SessionRow from '@/components/session/SessionRow';
 import { useLocale } from '@/context/LocaleContext';
 import { useHomeTime } from '@/hooks/useHomeTime';
 import { toDateKey } from '@/lib/dateKey';
@@ -21,13 +19,11 @@ import {
   type HomeDiaryStats as HomeDiaryStatsData,
 } from '@/lib/diaryStats';
 import type { DiaryMood } from '@/lib/types/diary';
-import type { PinnedPractice } from '@/lib/pinnedPractices';
 import type { HomeSkyBlend } from '@/lib/timeOfDay';
 import type { HomeActivityItem, TutorialStep } from '@/lib/home';
 import { TutorialAid } from '@/components/home/TutorialAids';
 import { firstNameFromUser, type NameSource } from '@/lib/userName';
 import { notificationPrefsFromUser } from '@/lib/userSettings';
-import { statusLabel } from '@/lib/sessionUi';
 
 /** Shared thumbs-up/down control (Home greeting + Diary). */
 export function CheckInButtons({
@@ -92,7 +88,7 @@ export function CheckInButtons({
 
 export function HomeGentleStreak({ presence }: { presence: GentlePresence }) {
   const { t } = useLocale();
-  const days = presence.daysThisWeek;
+  const days = presence.streakDays;
   if (days <= 0) return null;
   const message = days === 1 ? t('home.presence.one') : t('home.presence.many', { count: days });
 
@@ -179,51 +175,6 @@ export function HomeMoodWeek({ week }: { week: CheckInWeekDay[] }) {
   );
 }
 
-export function HomePinned({
-  pins,
-  onUnpin,
-  unpinningKey,
-}: {
-  pins: PinnedPractice[];
-  onUnpin: (pin: PinnedPractice) => void;
-  unpinningKey?: string | null;
-}) {
-  const router = useRouter();
-  const { t } = useLocale();
-
-  if (pins.length === 0) return null;
-
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1">
-        <Typography type="body" className="font-normal">
-          {t('home.pinned')}
-        </Typography>
-        <Typography type="body-xs" color="muted">
-          {t('home.pinnedHint')}
-        </Typography>
-      </div>
-      <div className="flex flex-col gap-3">
-        {pins.map((pin) => (
-          <SessionRow
-            key={pin.key}
-            title={pin.title}
-            time="Pinned"
-            status={statusLabel('running')}
-            actionLabel="Open"
-            actionVariant="outline"
-            pinned
-            pinLabel="Unpin"
-            pinPending={unpinningKey === pin.key}
-            onTogglePin={() => onUnpin(pin)}
-            onAction={() => router.push(pin.href)}
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
-
 export function HomeTutorial({ steps }: { steps: TutorialStep[] }) {
   const { t } = useLocale();
 
@@ -296,44 +247,12 @@ function DiaryMoodBar({ mood, hasEntry }: { mood: DiaryMood | null; hasEntry: bo
   );
 }
 
-function DiaryStatCard({ label, value }: { label: string; value: string }) {
-  return (
-    <AppCard className="flex flex-col gap-1 p-4">
-      <Typography type="h3" className="text-2xl font-normal tabular-nums">
-        {value}
-      </Typography>
-      <Typography type="body-xs" color="muted">
-        {label}
-      </Typography>
-    </AppCard>
-  );
-}
-
 export function HomeDiaryStats({ stats }: { stats: HomeDiaryStatsData }) {
   const { t } = useLocale();
   const avgLabel = averageMoodLabel(stats.averageMoodThisWeek);
   const todayLabel = moodLabel(stats.todayMood);
 
-  if (stats.totalEntries === 0) {
-    return (
-      <div className="flex flex-col gap-3">
-        <Typography type="body" className="font-normal">
-          {t('home.diary.section')}
-        </Typography>
-        <AppCard className="p-5">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-col gap-1">
-              <AppCard.Title className="font-normal tracking-tight">{t('home.diary.emptyTitle')}</AppCard.Title>
-              <AppCard.Description>{t('home.diary.emptyDescription')}</AppCard.Description>
-            </div>
-            <Link href="/diary" className={buttonVariants({ size: 'sm', variant: 'outline' })}>
-              {t('home.diary.emptyCta')}
-            </Link>
-          </div>
-        </AppCard>
-      </div>
-    );
-  }
+  if (stats.totalEntries === 0) return null;
 
   return (
     <div className="flex flex-col gap-3">
@@ -341,36 +260,40 @@ export function HomeDiaryStats({ stats }: { stats: HomeDiaryStatsData }) {
         <Typography type="body" className="font-normal">
           {t('home.diary.section')}
         </Typography>
-        <Link href="/diary" className={buttonVariants({ size: 'sm', variant: 'ghost' })}>
+        <Link href="/journal" className={buttonVariants({ size: 'sm', variant: 'ghost' })}>
           {t('home.diary.open')}
         </Link>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <DiaryStatCard label={t('home.diary.entriesWeek')} value={String(stats.entriesThisWeek)} />
-        <DiaryStatCard label={t('home.diary.streak')} value={String(stats.streakDays)} />
-        <DiaryStatCard label={t('home.diary.avgWeek')} value={avgLabel ?? '—'} />
-        <DiaryStatCard
-          label={t('home.diary.today')}
-          value={todayLabel ?? (stats.todayHasEntry ? t('home.diary.written') : '—')}
-        />
-      </div>
-
-      <AppCard className="p-5">
-        <div className="flex flex-col gap-4">
-          <Typography type="body-xs" color="muted">
-            {t('home.diary.last7')}
+      <AppCard className="flex flex-col gap-5 p-5">
+        <div className="flex flex-wrap gap-x-6 gap-y-2">
+          <Typography type="body-sm" color="muted">
+            {t('home.diary.entriesWeek')}{' '}
+            <span className="text-foreground tabular-nums">{stats.entriesThisWeek}</span>
           </Typography>
-          <div className="grid grid-cols-7 gap-2">
-            {stats.week.map((day) => (
-              <div key={day.date} className="flex flex-col items-center gap-2">
-                <DiaryMoodBar mood={day.mood} hasEntry={day.hasEntry} />
-                <Typography type="body-xs" color="muted" className="text-[11px]">
-                  {day.weekday}
-                </Typography>
-              </div>
-            ))}
-          </div>
+          <Typography type="body-sm" color="muted">
+            {t('home.diary.streak')}{' '}
+            <span className="text-foreground tabular-nums">{stats.streakDays}</span>
+          </Typography>
+          <Typography type="body-sm" color="muted">
+            {t('home.diary.avgWeek')} <span className="text-foreground">{avgLabel ?? '—'}</span>
+          </Typography>
+          <Typography type="body-sm" color="muted">
+            {t('home.diary.today')}{' '}
+            <span className="text-foreground">
+              {todayLabel ?? (stats.todayHasEntry ? t('home.diary.written') : '—')}
+            </span>
+          </Typography>
+        </div>
+        <div className="grid grid-cols-7 gap-2">
+          {stats.week.map((day) => (
+            <div key={day.date} className="flex flex-col items-center gap-2">
+              <DiaryMoodBar mood={day.mood} hasEntry={day.hasEntry} />
+              <Typography type="body-xs" color="muted" className="text-[11px]">
+                {day.weekday}
+              </Typography>
+            </div>
+          ))}
         </div>
       </AppCard>
     </div>
