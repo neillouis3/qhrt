@@ -4,6 +4,7 @@ import { requireUser } from '@/lib/adminAuth';
 import { apiError, schemaMissingResponse } from '@/lib/apiError';
 import { canOpenModule, cookiesFromRequest, lockedModuleResponse } from '@/lib/billing/access';
 import { issueCertificateKey, moduleEarnedAt } from '@/lib/certificates';
+import { listModuleCompletions } from '@/lib/moduleCompletions';
 import { loadModule, withUserCompletions } from '@/lib/modules';
 
 export async function GET(request: NextRequest, context: { params: Promise<{ slug: string }> }) {
@@ -24,6 +25,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ slu
     const course = module ?? result.module;
     const earnedAt = moduleEarnedAt(course.lessons);
     let certificateKey: string | null = null;
+    let completions: string[] = [];
     if (earnedAt) {
       try {
         const issued = await issueCertificateKey(userResult.user.id, course.id, earnedAt);
@@ -31,12 +33,19 @@ export async function GET(request: NextRequest, context: { params: Promise<{ slu
       } catch (err) {
         console.error('[api/modules/slug] certificate key', err);
       }
+      try {
+        completions = (await listModuleCompletions(userResult.user.id, course.id)) ?? [];
+      } catch (err) {
+        console.error('[api/modules/slug] completions', err);
+      }
+      if (completions.length === 0) completions = [earnedAt];
     }
     return NextResponse.json({
       module: {
         ...course,
         access: 'open',
         certificateKey,
+        completions,
         lessons: course.lessons.map(({ steps, ...lesson }) => lesson),
       },
     });

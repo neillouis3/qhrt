@@ -50,6 +50,8 @@ export interface LearningModule {
   badge: ModuleBadge;
   access?: 'open' | 'locked';
   certificateKey?: string | null;
+  /** Every time the member finished the module, newest first. */
+  completions?: string[];
 }
 
 interface LessonRow {
