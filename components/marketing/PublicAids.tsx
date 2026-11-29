@@ -27,6 +27,28 @@ const FLOWER_OF_LIFE = [
   [1.5, -FLOWER_STEP],
 ] as const;
 
+const FLOWER_FILLS = [
+  'var(--aid-mint)',
+  'var(--aid-sky)',
+  'var(--aid-lavender)',
+  'var(--aid-sky)',
+  'var(--aid-lavender)',
+  'var(--aid-sky)',
+  'var(--aid-lavender)',
+  'var(--aid-peach)',
+  'var(--aid-rose)',
+  'var(--aid-sun)',
+  'var(--aid-pink)',
+  'var(--aid-peach)',
+  'var(--aid-rose)',
+  'var(--aid-sun)',
+  'var(--aid-pink)',
+  'var(--aid-peach)',
+  'var(--aid-rose)',
+  'var(--aid-sun)',
+  'var(--aid-pink)',
+] as const;
+
 function flowerDrawDelay(index: number) {
   if (index === 0) return 0;
   if (index < 7) return 0.22 + (index - 1) * 0.08;
@@ -40,7 +62,7 @@ export function FlowerOfLifeAid({ className }: { className?: string }) {
         <circle
           key={`${x}-${y}`}
           className="flower-of-life__ring"
-          style={{ animationDelay: `${flowerDrawDelay(index)}s` }}
+          style={{ animationDelay: `${flowerDrawDelay(index)}s`, fill: FLOWER_FILLS[index] }}
           cx={FLOWER_CENTER + x * FLOWER_RADIUS}
           cy={FLOWER_CENTER + y * FLOWER_RADIUS}
           r={FLOWER_RADIUS}
