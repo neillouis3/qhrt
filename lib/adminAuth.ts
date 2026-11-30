@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { readAdmin } from '@/lib/adminAccess';
 import {
   createRequestClient,
   hasSupabaseAuthCookie,
-  supabaseServer,
 } from '@/lib/supabaseClient';
 import { checkCsrfOrigin } from '@/lib/csrf';
 
@@ -27,34 +27,8 @@ function enforceCsrf(request: NextRequest): null | NextResponse {
  * top of SameSite=Lax cookies), so every admin mutating route inherits it here.
  */
 export async function requireAdmin(request: NextRequest): Promise<null | NextResponse> {
-  const csrf = enforceCsrf(request);
-  if (csrf) return csrf;
-
-  if (!hasSupabaseAuthCookie(request)) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-
-  const supabase = createRequestClient(request);
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-
-  if (error || !user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-
-  const { data: roleData, error: roleError } = await supabaseServer
-    .from('user_roles')
-    .select('role')
-    .eq('user_id', user.id)
-    .maybeSingle();
-
-  if (roleError || !roleData?.role || roleData.role !== 'admin') {
-    return NextResponse.json({ error: 'Forbidden — admin access required' }, { status: 403 });
-  }
-
-  return null; // no error
+  const actor = await readAdmin(request);
+  return actor instanceof NextResponse ? actor : null;
 }
 
 /**
@@ -68,6 +42,7 @@ export async function requireUser(
   | {
       user: {
         id: string;
+        email?: string;
         user_metadata?: Record<string, unknown>;
         created_at?: string;
         last_sign_in_at?: string;
@@ -95,6 +70,7 @@ export async function requireUser(
   return {
     user: {
       id: user.id,
+      email: user.email,
       user_metadata: user.user_metadata,
       created_at: user.created_at,
       last_sign_in_at: user.last_sign_in_at,

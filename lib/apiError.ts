@@ -21,6 +21,12 @@ export function missingRelation(err: unknown): boolean {
   return code === 'PGRST205' || code === '42P01';
 }
 
+export function missingColumn(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const code = 'code' in err ? String(err.code) : '';
+  return code === '42703' || code === 'PGRST204';
+}
+
 export function schemaMissingResponse(label: string, sqlFile: string): NextResponse {
   return NextResponse.json(
     {

@@ -1,5 +1,10 @@
-import { SessionListSkeleton } from '@/components/layout/PageSkeleton';
+import { AdminPage } from '@/components/admin/AdminShell';
+import { AdminTableSkeleton } from '@/components/admin/AdminLoaders';
 
 export default function Loading() {
-  return <SessionListSkeleton />;
+  return (
+    <AdminPage>
+      <AdminTableSkeleton />
+    </AdminPage>
+  );
 }
