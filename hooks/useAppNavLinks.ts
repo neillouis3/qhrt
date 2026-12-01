@@ -3,24 +3,24 @@
 import { useMemo } from 'react';
 import type { NavItem } from '@/components/nav/Navbar';
 import { useLocale } from '@/context/LocaleContext';
+import { pathEnabled, useAppSettings } from '@/hooks/useAppSettings';
 
 export function useUserNavLinks(): NavItem[] {
   const { t } = useLocale();
-  return useMemo(
-    () => [
+  const settings = useAppSettings();
+  return useMemo(() => {
+    const daily = [
+      { name: t('nav.practice'), path: '/practice' },
+      { name: t('nav.diary'), path: '/journal' },
+      { name: t('nav.listen'), path: '/listen' },
+    ].filter((item) => pathEnabled(settings, item.path));
+    return [
       { name: t('nav.home'), path: '/home' },
       { name: t('nav.profile'), path: '/profile' },
       { name: t('nav.assessments'), path: '/lessons' },
-      {
-        name: t('nav.daily'),
-        items: [
-          { name: t('nav.practice'), path: '/practice' },
-          { name: t('nav.diary'), path: '/journal' },
-        ],
-      },
-    ],
-    [t]
-  );
+      ...(daily.length > 0 ? [{ name: t('nav.daily'), items: daily }] : []),
+    ];
+  }, [t, settings]);
 }
 
 export function usePublicNavLinks(): NavItem[] {

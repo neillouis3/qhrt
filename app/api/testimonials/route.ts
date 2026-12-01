@@ -52,11 +52,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: parsed.error }, { status: 400 });
   }
 
-  const { data, error } = await supabaseServer
+  let { data, error } = await supabaseServer
     .from('testimonials')
-    .insert({ name: parsed.name, body: parsed.body, published: true })
+    .insert({ name: parsed.name, body: parsed.body, published: false, status: 'pending' })
     .select('id, name, body, created_at')
     .single();
+  if (error?.code === '42703' || error?.code === 'PGRST204') {
+    ({ data, error } = await supabaseServer
+      .from('testimonials')
+      .insert({ name: parsed.name, body: parsed.body, published: false })
+      .select('id, name, body, created_at')
+      .single());
+  }
 
   if (error || !data) {
     if (tableMissing(error)) {
@@ -68,5 +75,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Could not save your note.' }, { status: 500 });
   }
 
-  return NextResponse.json({ testimonial: toTestimonial(data) });
+  return NextResponse.json({ testimonial: toTestimonial(data), pending: true });
 }

@@ -9,6 +9,8 @@ import {
 } from '@/lib/geo';
 import { requestHostOrigin } from '@/lib/appOrigin';
 import { isAppPath, isMarketingPath, splitHosts } from '@/lib/hosts';
+import { isAdminAccountPath } from '@/lib/adminAccountPaths';
+import { disabledFeatureForPath, getAppSettings } from '@/lib/appSettings';
 import {
   createRequestClient,
   hasSupabaseAuthCookie,
@@ -87,11 +89,25 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  if (pathname === '/account' || pathname.startsWith('/account/')) {
+    return NextResponse.redirect(new URL('/settings/account', request.url));
+  }
+
   const isAdminRoute =
     pathname.startsWith('/dashboard') ||
     pathname.startsWith('/content') ||
     pathname.startsWith('/users') ||
-    pathname.startsWith('/analytics');
+    pathname.startsWith('/admins') ||
+    pathname.startsWith('/activity') ||
+    pathname.startsWith('/your-activity') ||
+    pathname.startsWith('/analytics') ||
+    pathname.startsWith('/messages') ||
+    pathname.startsWith('/announcements') ||
+    pathname.startsWith('/broadcasts') ||
+    pathname.startsWith('/moderation') ||
+    pathname.startsWith('/offers') ||
+    pathname.startsWith('/platform') ||
+    isAdminAccountPath(pathname);
   const isUserRoute =
     pathname.startsWith('/home') ||
     pathname.startsWith('/assessments') ||
@@ -105,6 +121,7 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith('/wind-down') ||
     pathname.startsWith('/pause') ||
     pathname.startsWith('/practice') ||
+    pathname.startsWith('/listen') ||
     pathname.startsWith('/profile') ||
     pathname.startsWith('/reflection') ||
     pathname.startsWith('/packages');
@@ -141,13 +158,21 @@ export async function proxy(request: NextRequest) {
 
   // Fetch role from public.user_roles table (server-side verified) — at most once per request
   let role: string | null = null;
+  let adminTier: number | null = null;
   if (needsRole && user) {
-    const { data: roleData } = await supabaseServer
+    const { data: roleData, error: roleError } = await supabaseServer
       .from('user_roles')
-      .select('role')
+      .select('role, admin_tier')
       .eq('user_id', user.id)
-      .single();
-    role = roleData?.role ?? null;
+      .maybeSingle();
+    if (roleError?.code === '42703') {
+      const fallback = await supabaseServer.from('user_roles').select('role').eq('user_id', user.id).maybeSingle();
+      role = fallback.data?.role ?? null;
+      adminTier = 0;
+    } else {
+      role = roleData?.role ?? null;
+      adminTier = roleData?.admin_tier ?? null;
+    }
   }
 
   // Protect admin routes
@@ -158,6 +183,17 @@ export async function proxy(request: NextRequest) {
 
     if (role !== 'admin') {
       return NextResponse.redirect(new URL('/home', request.url));
+    }
+
+    const ownerOnly =
+      pathname.startsWith('/users') ||
+      pathname.startsWith('/admins') ||
+      pathname.startsWith('/activity') ||
+      pathname.startsWith('/broadcasts') ||
+      pathname.startsWith('/offers') ||
+      pathname.startsWith('/platform');
+    if (ownerOnly && adminTier === 1) {
+      return NextResponse.redirect(new URL('/content', request.url));
     }
   }
 
@@ -170,6 +206,14 @@ export async function proxy(request: NextRequest) {
     // Admins get redirected to dashboard
     if (role === 'admin') {
       return NextResponse.redirect(new URL('/dashboard', request.url));
+    }
+
+    const settings = await getAppSettings();
+    if (settings.maintenance.enabled) {
+      return NextResponse.redirect(new URL('/maintenance', request.url));
+    }
+    if (disabledFeatureForPath(settings, pathname)) {
+      return NextResponse.redirect(new URL('/home', request.url));
     }
   }
 
