@@ -2,7 +2,9 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { createRequestClient, supabaseServer } from '@/lib/supabaseClient';
 import { rateLimit } from '@/lib/rateLimiter';
+import { getAppSettings } from '@/lib/appSettings';
 import { signupClientMessage, supabaseKeysAreConfigured } from '@/lib/authErrors';
+import { emailWelcome } from '@/lib/email/triggers';
 
 export async function POST(request: NextRequest) {
   // Rate limit signups per IP to mitigate account-enumeration / spam registration.
@@ -13,6 +15,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       { error: 'Too many attempts — please try again shortly' },
       { status: 429, headers: { 'Retry-After': String(retryAfter) } }
+    );
+  }
+
+  const settings = await getAppSettings();
+  if (!settings.signupsEnabled || settings.maintenance.enabled) {
+    return NextResponse.json(
+      { error: 'New sign-ups are paused right now. Please check back soon.', code: 'SIGNUPS_CLOSED' },
+      { status: 403 }
     );
   }
 
@@ -109,6 +119,7 @@ export async function POST(request: NextRequest) {
     const userId = created.user.id;
 
     await supabaseServer.from('user_roles').insert({ user_id: userId, role: 'user' });
+    emailWelcome(userId);
 
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
