@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { supabaseServer } from '@/lib/supabaseClient';
-import { requireAdmin } from '@/lib/adminAuth';
+import { ADMIN_TIER_CONTENT, logAdminAction, requireOwner } from '@/lib/adminAccess';
 import { apiError } from '@/lib/apiError';
 import { rateLimit } from '@/lib/rateLimiter';
 
@@ -23,8 +23,8 @@ interface UserEntry {
 // ---------------------------------------------------------------------------
 
 export async function GET(request: NextRequest) {
-  const authCheck = await requireAdmin(request);
-  if (authCheck) return authCheck;
+  const actor = await requireOwner(request);
+  if (actor instanceof NextResponse) return actor;
 
   try {
     const { searchParams } = new URL(request.url);
@@ -150,8 +150,8 @@ export async function GET(request: NextRequest) {
 // ---------------------------------------------------------------------------
 
 export async function PATCH(request: NextRequest) {
-  const authCheck = await requireAdmin(request);
-  if (authCheck) return authCheck;
+  const actor = await requireOwner(request);
+  if (actor instanceof NextResponse) return actor;
 
   try {
     const body = await request.json();
@@ -168,14 +168,20 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
+    if (role === 'user' && userId === actor.id) {
+      return NextResponse.json({ error: 'Keep at least one main admin.' }, { status: 400 });
+    }
+
     const { error: updateErr } = await supabaseServer
       .from('user_roles')
-      .update({ role })
+      .update({ role, admin_tier: role === 'admin' ? ADMIN_TIER_CONTENT : null })
       .eq('user_id', userId);
 
     if (updateErr) {
       return apiError(updateErr, '[api/admin/users] PATCH');
     }
+
+    await logAdminAction(actor.id, 'user.role', `Set an account role to ${role}.`);
 
     return NextResponse.json(
       { success: true, message: `Role updated to "${role}"` },
@@ -193,8 +199,8 @@ export async function PATCH(request: NextRequest) {
 // ---------------------------------------------------------------------------
 
 export async function DELETE(request: NextRequest) {
-  const authCheck = await requireAdmin(request);
-  if (authCheck) return authCheck;
+  const actor = await requireOwner(request);
+  if (actor instanceof NextResponse) return actor;
 
   try {
     const body = await request.json();
@@ -216,6 +222,7 @@ export async function DELETE(request: NextRequest) {
       supabaseServer.from('user_progress').delete().eq('user_id', userId),
     ]);
 
+    await logAdminAction(actor.id, 'user.delete', 'Deleted an account.');
     return NextResponse.json({ success: true, message: 'User deleted' }, { status: 200 });
   } catch (err) {
     console.error('[api/admin/users] DELETE error:', err);
@@ -228,8 +235,8 @@ export async function DELETE(request: NextRequest) {
 // ---------------------------------------------------------------------------
 
 export async function POST(request: NextRequest) {
-  const authCheck = await requireAdmin(request);
-  if (authCheck) return authCheck;
+  const actor = await requireOwner(request);
+  if (actor instanceof NextResponse) return actor;
 
   // Rate-limit password-reset requests (abuse vector: spamming recovery emails).
   const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
@@ -267,6 +274,7 @@ export async function POST(request: NextRequest) {
       return apiError(resetErr, '[api/admin/users] POST reset');
     }
 
+    await logAdminAction(actor.id, 'user.reset', `Sent a password reset to ${userData.user.email}.`);
     return NextResponse.json(
       { success: true, message: `Password reset email sent to ${userData.user.email}` },
       { status: 200 }

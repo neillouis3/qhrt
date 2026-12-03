@@ -1,888 +1,171 @@
-/**
- * Admin dashboard — signups, sessions, ratings, and stress impact.
- */
-
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
-import type { ReactNode } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { createPortal } from 'react-dom';
-import { Button, Typography } from '@heroui/react';
-import AppCard from '@/components/ui/AppCard';
-import { InsightCard } from '@/components/admin/InsightCard';
-import BuildPanel from '@/components/admin/BuildPanel';
-import { PageHeader } from '@/components/layout/UserPageShell';
-import { DashboardBodySkeleton } from '@/components/layout/PageSkeleton';
-import UserPageShell from '@/components/layout/UserPageShell';
+import { Table, Typography, buttonVariants } from '@heroui/react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Activity01Icon, Tick02Icon, UserMultiple02Icon } from '@hugeicons/core-free-icons';
+import { AdminNotice } from '@/components/admin/AdminNotice';
+import { AdminPage } from '@/components/admin/AdminShell';
+import { AdminTableSkeleton } from '@/components/admin/AdminLoaders';
+import { InsightCard, type InsightTone } from '@/components/admin/InsightCard';
+import { CatalogTitle, ContentDirectory } from '@/components/admin/content/shared/ContentDirectory';
 import ErrorState from '@/components/layout/ErrorState';
 
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
+type Person = { id: string; name: string; email: string };
+type QueueItem = Person & { reason: string };
+type GroupId = 'stalled' | 'showed-up' | 'finished';
+type Group = { id: GroupId; label: string; detail: string; count: number; people: Person[] };
 
-interface AnalyticsData {
-  // Overview
-  totalUsers: number;
-  totalSessions: number;
-  intakeCompleted: number;
-  activeUsers7d: number;
-  activeUsers30d: number;
-
-  // Trends (last 30 days)
-  signupsByDay: Array<{ date: string; count: number }>;
-  sessionsByDay: Array<{ date: string; count: number }>;
-  moodByDay: Array<{ date: string; avg_mood: number | null }> | null;
-
-  // Ratings & feedback
-  ratingDistribution: {
-    distribution: Record<number, number>;
-    total: number;
-    avgRating: number;
-  } | null;
-
-  // Stress metrics
-  stressReduction: {
-    avgBefore: number;
-    avgAfter: number;
-    reductionPercent: number;
-    userCount: number;
-  } | null;
-}
-
-// ---------------------------------------------------------------------------
-// Tooltip Portal Component
-// ---------------------------------------------------------------------------
-
-interface TooltipPosition {
-  x: number;
-  y: number;
-}
-
-interface TooltipContent {
-  label: string;
-  value: string | number;
-  date: string;
-}
-
-function ChartTooltip({
-  position,
-  content,
-}: {
-  position: TooltipPosition | null;
-  content: TooltipContent | null;
-}) {
-  if (!position || !content) return null;
-
-  return createPortal(
-    <div
-      className="pointer-events-none fixed z-[9999] rounded-lg bg-default/90 px-3 py-2"
-      style={{
-        left: position.x,
-        top: position.y - 50,
-        transform: 'translateX(-50%)',
-      }}
-    >
-      <p className="text-sm">{content.value} {content.label}</p>
-      <p className="text-xs text-muted">{content.date}</p>
-    </div>,
-    document.body
-  );
-}
-
-function parseDay(date: string): Date {
-  const parts = date.slice(0, 10).split('-');
-  const year = Number(parts[0] ?? 0);
-  const month = Number(parts[1] ?? 1);
-  const day = Number(parts[2] ?? 1);
-  return new Date(year, month - 1, day);
-}
-
-function formatDay(date: string): string {
-  return parseDay(date).toLocaleDateString('en', { month: 'short', day: 'numeric' });
-}
-
-function formatDayLong(date: string): string {
-  return parseDay(date).toLocaleDateString('en', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-}
-
-function integerTicks(max: number): number[] {
-  const top = Math.max(Math.ceil(max), 1);
-  if (top <= 1) return [1, 0];
-  if (top === 2) return [2, 1, 0];
-  const ticks = [top, Math.round((top * 2) / 3), Math.round(top / 3), 0];
-  return ticks.filter((value, index, all) => all.indexOf(value) === index);
-}
-
-function xTickIndexes(length: number): number[] {
-  if (length <= 7) return Array.from({ length }, (_, i) => i);
-  const ticks = new Set<number>([0, length - 1]);
-  for (let k = 1; k <= 3; k++) {
-    ticks.add(Math.round((k / 4) * (length - 1)));
-  }
-  return [...ticks].sort((a, b) => a - b);
-}
-
-function chartXLabels(data: Array<{ date: string }>, length: number) {
-  const labels: Array<{ index: number; date: string; count: number }> = [];
-  for (const index of xTickIndexes(length)) {
-    const point = data[index];
-    if (point === undefined) continue;
-    labels.push({ index, date: point.date, count: length });
-  }
-  return labels;
-}
-
-function AxisChart({
-  height,
-  yTicks,
-  yMin = 0,
-  yMax,
-  xLabels,
-  yFormat = (n) => String(n),
-  children,
-}: {
-  height: number;
-  yTicks: number[];
-  yMin?: number;
-  yMax: number;
-  xLabels: Array<{ index: number; date: string; count: number }>;
-  yFormat?: (n: number) => string;
-  children: ReactNode;
-}) {
-  const plotTop = 16;
-  const span = yMax - yMin || 1;
-  const yOf = (value: number) => plotTop + (1 - (value - yMin) / span) * (height - plotTop);
-
-  return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex gap-2">
-        <div className="relative w-8 shrink-0" style={{ height }}>
-          {yTicks.map((tick) => (
-            <span
-              key={tick}
-              className="absolute right-0 -translate-y-1/2 text-[11px] leading-none text-muted"
-              style={{ top: yOf(tick) }}
-            >
-              {yFormat(tick)}
-            </span>
-          ))}
-        </div>
-        <div className="relative min-w-0 flex-1" style={{ height }}>
-          {children}
-        </div>
-      </div>
-      <div className="flex gap-2">
-        <div className="w-8 shrink-0" />
-        <div className="relative h-5 min-w-0 flex-1">
-          {xLabels.map(({ index, date, count }) => {
-            const isFirst = index === 0;
-            const isLast = index === count - 1;
-            return (
-              <span
-                key={`${date}-${index}`}
-                className={`absolute top-0 whitespace-nowrap text-[11px] leading-none text-muted ${
-                  isFirst ? '' : isLast ? '-translate-x-full' : '-translate-x-1/2'
-                }`}
-                style={{ left: `${((index + 0.5) / count) * 100}%` }}
-              >
-                {formatDay(date)}
-              </span>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function BarChart({
-  data,
-  height = 180,
-  barColor = 'text-emerald-600 dark:text-emerald-400',
-  label,
-}: {
-  data: Array<{ date: string; count: number }>;
-  height?: number;
-  barColor?: string;
-  label: string;
-}) {
-  const [tooltip, setTooltip] = useState<{ pos: TooltipPosition; content: TooltipContent } | null>(
-    null
-  );
-  const maxCount = Math.max(...data.map((d) => d.count), 1);
-  const ticks = integerTicks(maxCount);
-  const plotTop = 16;
-  const usable = height - plotTop;
-  const fixedWidth = 600;
-  const slotWidth = fixedWidth / Math.max(data.length, 1);
-  const barWidth = Math.max(slotWidth * 0.55, 3);
-  const barOffset = (slotWidth - barWidth) / 2;
-  const yMax = Math.max(maxCount, ticks[0] ?? 1);
-
-  return (
-    <AxisChart
-      height={height}
-      yTicks={ticks}
-      yMax={yMax}
-      xLabels={chartXLabels(data, data.length)}
-    >
-      <ChartTooltip position={tooltip?.pos ?? null} content={tooltip?.content ?? null} />
-      <svg
-        viewBox={`0 0 ${fixedWidth} ${height}`}
-        className={`h-full w-full ${barColor}`}
-        preserveAspectRatio="none"
-      >
-        {ticks.map((tick) => {
-          const y = plotTop + (1 - tick / yMax) * usable;
-          return (
-            <line
-              key={tick}
-              x1={0}
-              y1={y}
-              x2={fixedWidth}
-              y2={y}
-              stroke="currentColor"
-              className="text-muted/25"
-              strokeWidth="1"
-              strokeDasharray={tick === 0 ? '0' : '3 3'}
-            />
-          );
-        })}
-        {data.map((d, i) => {
-          const barHeight = (d.count / yMax) * usable;
-          const slotX = i * slotWidth;
-          const active = tooltip?.content.date === formatDayLong(d.date);
-          return (
-            <g key={d.date}>
-              <rect
-                x={slotX + barOffset}
-                y={height - barHeight}
-                width={barWidth}
-                height={Math.max(barHeight, 0)}
-                className="fill-current"
-                rx={3}
-                opacity={tooltip && !active ? 0.28 : 0.92}
-              />
-              <rect
-                x={slotX}
-                y={0}
-                width={slotWidth}
-                height={height}
-                fill="transparent"
-                className="cursor-crosshair"
-                onMouseEnter={(e) => {
-                  setTooltip({
-                    pos: { x: e.clientX, y: e.clientY },
-                    content: {
-                      label,
-                      value: d.count,
-                      date: formatDayLong(d.date),
-                    },
-                  });
-                }}
-                onMouseMove={(e) => {
-                  setTooltip((prev) =>
-                    prev ? { ...prev, pos: { x: e.clientX, y: e.clientY } } : null
-                  );
-                }}
-                onMouseLeave={() => setTooltip(null)}
-              />
-            </g>
-          );
-        })}
-      </svg>
-      {data.map((d, i) =>
-        d.count > 0 ? (
-          <span
-            key={`value-${d.date}`}
-            className="pointer-events-none absolute -translate-x-1/2 text-[11px] leading-none text-muted"
-            style={{
-              left: `${((i + 0.5) / data.length) * 100}%`,
-              top: plotTop + (1 - d.count / yMax) * usable - 12,
-            }}
-          >
-            {d.count}
-          </span>
-        ) : null
-      )}
-    </AxisChart>
-  );
-}
-
-function LineChart({
-  data,
-  height = 180,
-}: {
-  data: Array<{ date: string; value: number | null }>;
-  height?: number;
-}) {
-  const [tooltip, setTooltip] = useState<{ pos: TooltipPosition; content: TooltipContent } | null>(
-    null
-  );
-  const validData = data.filter((d) => d.value != null) as Array<{ date: string; value: number }>;
-  if (validData.length < 2) {
-    return (
-      <div className="flex items-center justify-center" style={{ minHeight: height }}>
-        <Typography type="body-sm" color="muted">
-          Not enough data to display
-        </Typography>
-      </div>
-    );
-  }
-
-  const values = validData.map((d) => d.value);
-  const minVal = Math.min(...values);
-  const maxVal = Math.max(...values);
-  const yMin = minVal === maxVal ? Math.max(0, minVal - 1) : minVal;
-  const yMax = minVal === maxVal ? minVal + 1 : maxVal;
-  const range = yMax - yMin || 1;
-  const mid = yMin + range / 2;
-  const ticks = [yMax, mid, yMin].filter((value, index, all) => all.indexOf(value) === index);
-  const plotTop = 16;
-  const usable = height - plotTop;
-  const chartWidth = 600;
-  const yFormat = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
-  const yOf = (value: number) => plotTop + (1 - (value - yMin) / range) * usable;
-  const xOf = (i: number) => (i / Math.max(validData.length - 1, 1)) * chartWidth;
-  const points = validData.map((d, i) => `${xOf(i)},${yOf(d.value)}`).join(' ');
-  const area = `0,${height} ${points} ${chartWidth},${height}`;
-
-  return (
-    <AxisChart
-      height={height}
-      yTicks={ticks}
-      yMin={yMin}
-      yMax={yMax}
-      yFormat={yFormat}
-      xLabels={chartXLabels(validData, validData.length)}
-    >
-      <ChartTooltip position={tooltip?.pos ?? null} content={tooltip?.content ?? null} />
-      <svg
-        viewBox={`0 0 ${chartWidth} ${height}`}
-        className="h-full w-full text-rose-500 dark:text-rose-400"
-        preserveAspectRatio="none"
-      >
-        {ticks.map((tick) => (
-          <line
-            key={tick}
-            x1={0}
-            y1={yOf(tick)}
-            x2={chartWidth}
-            y2={yOf(tick)}
-            stroke="currentColor"
-            className="text-muted/25"
-            strokeWidth="1"
-            strokeDasharray={tick === yMin ? '0' : '3 3'}
-          />
-        ))}
-        <polygon points={area} className="fill-current opacity-20" />
-        <polyline
-          points={points}
-          fill="none"
-          className="stroke-current"
-          strokeWidth="2.5"
-          strokeLinejoin="round"
-          strokeLinecap="round"
-          vectorEffect="non-scaling-stroke"
-        />
-        {validData.map((d, i) => (
-          <g key={d.date}>
-            <circle cx={xOf(i)} cy={yOf(d.value)} r="3.5" className="fill-current" />
-            <rect
-              x={xOf(i) - chartWidth / Math.max(validData.length, 1) / 2}
-              y={0}
-              width={chartWidth / Math.max(validData.length, 1)}
-              height={height}
-              fill="transparent"
-              className="cursor-crosshair"
-              onMouseEnter={(e) => {
-                setTooltip({
-                  pos: { x: e.clientX, y: e.clientY },
-                  content: { label: 'mood', value: yFormat(d.value), date: formatDayLong(d.date) },
-                });
-              }}
-              onMouseMove={(e) => {
-                setTooltip((prev) =>
-                  prev ? { ...prev, pos: { x: e.clientX, y: e.clientY } } : null
-                );
-              }}
-              onMouseLeave={() => setTooltip(null)}
-            />
-          </g>
-        ))}
-      </svg>
-    </AxisChart>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Rating Distribution Bar
-// ---------------------------------------------------------------------------
-
-function RatingDistribution({
-  distribution,
-  total,
-}: {
-  distribution: Record<number, number>;
-  total: number;
-}) {
-  const maxCount = Math.max(...Object.values(distribution), 1);
-
-  return (
-    <div className="space-y-2">
-      {[5, 4, 3, 2, 1].map((star) => {
-        const count = distribution[star] ?? 0;
-        const pct = total > 0 ? Math.round((count / total) * 100) : 0;
-        const barWidth = Math.round((count / maxCount) * 100);
-
-        return (
-          <div key={star} className="flex items-center gap-3">
-            <span className="text-sm text-muted w-6 text-right">{star}</span>
-            <svg width="20" height="20" className="flex-shrink-0">
-              <path
-                d="M10 1l2.39 4.84 5.34.78-3.87 3.77.91 5.32L10 13.47l-4.77 2.51.91-5.32L2.27 6.68l5.34-.78L10 1z"
-                className="fill-amber-400"
-              />
-            </svg>
-            <div className="flex-1 h-5 bg-muted/10 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-gradient-to-r from-amber-400 to-amber-500 rounded-full transition-all"
-                style={{ width: `${barWidth}%` }}
-              />
-            </div>
-            <span className="text-sm text-muted w-12 text-right">
-              {count} ({pct}%)
-            </span>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Stat Card Component
-// ---------------------------------------------------------------------------
-
-function deltaLabel(current: number, previous: number): { text: string; up: boolean | null } {
-  if (previous <= 0 && current <= 0) return { text: 'No change', up: null };
-  if (previous <= 0) return { text: 'New this period', up: true };
-  const pct = Math.round(((current - previous) / previous) * 100);
-  if (pct === 0) return { text: 'Flat vs prior', up: null };
-  return { text: `${pct > 0 ? '+' : ''}${pct}% vs prior`, up: pct > 0 };
-}
-
-function sumWindow(rows: Array<{ count: number }>, start: number, end?: number) {
-  return rows.slice(start, end).reduce((sum, row) => sum + row.count, 0);
-}
-
-function FunnelRow({
-  label,
-  value,
-  max,
-  href,
-  barClass,
-}: {
-  label: string;
-  value: number;
-  max: number;
-  href?: string;
-  barClass: string;
-}) {
-  const width = max > 0 ? Math.max(8, Math.round((value / max) * 100)) : 8;
-  const inner = (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex items-baseline justify-between gap-3">
-        <Typography type="body-sm">{label}</Typography>
-        <Typography type="body-sm">{value}</Typography>
-      </div>
-      <div className="h-2.5 overflow-hidden rounded-full bg-muted/15">
-        <div className={`h-full rounded-full ${barClass}`} style={{ width: `${width}%` }} />
-      </div>
-    </div>
-  );
-  if (!href) return inner;
-  return (
-    <Link href={href} className="block rounded-md transition-opacity hover:opacity-80">
-      {inner}
-    </Link>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Main dashboard page
-// ---------------------------------------------------------------------------
+const GROUP_META: Record<GroupId, { tone: InsightTone; icon: typeof UserMultiple02Icon }> = {
+  stalled: { tone: 'bloom', icon: Activity01Icon },
+  'showed-up': { tone: 'meadow', icon: UserMultiple02Icon },
+  finished: { tone: 'mist', icon: Tick02Icon },
+};
 
 export default function AdminDashboard() {
-  const [data, setData] = useState<AnalyticsData | null>(null);
+  const [queue, setQueue] = useState<QueueItem[]>([]);
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [active, setActive] = useState<GroupId>('stalled');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [timeRange, setTimeRange] = useState<'7d' | '30d'>('30d');
-  const [chartTab, setChartTab] = useState<'signups' | 'sessions'>('signups');
 
-  useEffect(() => {
-    let cancelled = false;
+  const load = useCallback(() => {
     setLoading(true);
     setError(null);
-    fetch('/api/admin/analytics')
-      .then((res) => {
-        if (!res.ok) throw new Error('Failed to fetch analytics');
-        return res.json();
+    fetch('/api/admin/attention')
+      .then(async (res) => {
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(json.error || 'Could not load people.');
+        return json as { queue: QueueItem[]; groups: Group[] };
       })
       .then((payload) => {
-        if (!cancelled) setData(payload);
+        setQueue(payload.queue ?? []);
+        setGroups(payload.groups ?? []);
       })
-      .catch((err) => {
-        console.error('[AdminDashboard] Error:', err);
-        if (!cancelled) setError(err.message);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
+      .catch((err) => setError(err instanceof Error ? err.message : 'Could not load people.'))
+      .finally(() => setLoading(false));
   }, []);
 
-  // Filter data by time range
-  const filteredSignups = useMemo(() => {
-    if (!data?.signupsByDay) return [];
-    const days = timeRange === '7d' ? 7 : 30;
-    return data.signupsByDay.slice(-days);
-  }, [data, timeRange]);
-
-  const filteredSessions = useMemo(() => {
-    if (!data?.sessionsByDay) return [];
-    const days = timeRange === '7d' ? 7 : 30;
-    return data.sessionsByDay.slice(-days);
-  }, [data, timeRange]);
-
-  const filteredMood = useMemo(() => {
-    if (!data?.moodByDay) return null;
-    const days = timeRange === '7d' ? 7 : 30;
-    return data.moodByDay.slice(-days);
-  }, [data, timeRange]);
-
-  const days = timeRange === '7d' ? 7 : 30;
-
-  const signupDelta = useMemo(() => {
-    const rows = data?.signupsByDay ?? [];
-    return deltaLabel(sumWindow(rows, -days), sumWindow(rows, -days * 2, -days));
-  }, [data, days]);
-
-  const sessionDelta = useMemo(() => {
-    const rows = data?.sessionsByDay ?? [];
-    return deltaLabel(sumWindow(rows, -days), sumWindow(rows, -days * 2, -days));
-  }, [data, days]);
-
-  const engagementRate = useMemo(() => {
-    if (!data || data.totalUsers === 0) return null;
-    return Math.round((data.activeUsers30d / data.totalUsers) * 100);
-  }, [data]);
-
-  const intakeCompletionRate = useMemo(() => {
-    if (!data || data.totalUsers === 0) return null;
-    return Math.round((data.intakeCompleted / data.totalUsers) * 100);
-  }, [data]);
+  useEffect(() => {
+    load();
+  }, [load]);
 
   if (loading) {
     return (
-      <UserPageShell wide="75">
-        <PageHeader title="Dashboard" subtitle="Loading…" />
-        <DashboardBodySkeleton />
-      </UserPageShell>
+      <AdminPage>
+        <AdminTableSkeleton toolbar={false} />
+      </AdminPage>
     );
   }
 
-  if (error || !data) {
+  if (error) {
     return (
-      <ErrorState
-        title="Dashboard unavailable"
-        description={error ?? 'Failed to load dashboard.'}
-        onRetry={() => window.location.reload()}
-        homeHref="/dashboard"
-        homeLabel="Dashboard"
-      />
+      <ErrorState title="Dashboard unavailable" description={error} onRetry={load} homeHref="/dashboard" homeLabel="Dashboard" />
     );
   }
 
-  const chartData = chartTab === 'signups' ? filteredSignups : filteredSessions;
-  const chartEmpty =
-    chartTab === 'signups' ? 'No signup data yet' : 'No session data yet';
+  const orderedGroups: Group[] = [
+    groups.find((g) => g.id === 'stalled'),
+    groups.find((g) => g.id === 'showed-up'),
+    groups.find((g) => g.id === 'finished'),
+  ].filter((g): g is Group => Boolean(g));
+
+  const currentGroup = orderedGroups.find((g) => g.id === active) ?? orderedGroups[0];
+  const isQueue = active === 'stalled';
+  const allRows: Array<Person & { reason?: string }> = isQueue ? queue : (currentGroup?.people ?? []);
+  const rows = allRows.slice(0, 5);
 
   return (
-    <UserPageShell wide="75">
-      <PageHeader
-        title="Dashboard"
-        subtitle="What people are doing on the platform, and how it is landing."
-        actions={
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            {(['7d', '30d'] as const).map((range) => (
-              <Button
-                key={range}
-                size="sm"
-                variant={timeRange === range ? 'secondary' : 'ghost'}
-                onPress={() => setTimeRange(range)}
-              >
-                {range === '7d' ? '7 days' : '30 days'}
-              </Button>
-            ))}
-          </div>
-        }
-      />
-
-      <BuildPanel />
-
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <InsightCard
-          tone="meadow"
-          label="People"
-          value={data.totalUsers}
-          hint={`${engagementRate ?? 0}% active in 30d`}
-          extra={
-            <Typography
-              type="body-xs"
-              className={
-                signupDelta.up === true
-                  ? 'text-emerald-800 dark:text-emerald-200'
-                  : signupDelta.up === false
-                    ? 'text-rose-800 dark:text-rose-200'
-                    : 'text-foreground/70'
-              }
-            >
-              {signupDelta.text}
-            </Typography>
-          }
-          spark={filteredSignups.map((row) => row.count)}
-          active={chartTab === 'signups'}
-          onPress={() => setChartTab('signups')}
+    <AdminPage>
+      <div className="flex flex-col gap-8">
+        <AdminNotice
+          id="dashboard-queue"
+          title="Start with who needs a look"
+          detail="Paid and never started, high intake stress, one sign-in, or a lesson left half finished."
+          actionLabel={queue[0] ? 'Open the first account' : 'Open users'}
+          href={queue[0] ? `/users/${queue[0].id}` : '/users'}
         />
-        <InsightCard
-          tone="mist"
-          label="Sessions"
-          value={data.totalSessions}
-          hint={`${data.activeUsers7d} active this week`}
-          extra={
-            <Typography
-              type="body-xs"
-              className={
-                sessionDelta.up === true
-                  ? 'text-emerald-800 dark:text-emerald-200'
-                  : sessionDelta.up === false
-                    ? 'text-rose-800 dark:text-rose-200'
-                    : 'text-foreground/70'
-              }
-            >
-              {sessionDelta.text}
-            </Typography>
-          }
-          spark={filteredSessions.map((row) => row.count)}
-          active={chartTab === 'sessions'}
-          onPress={() => setChartTab('sessions')}
-        />
-        <InsightCard
-          tone="bloom"
-          label="Intake"
-          value={`${intakeCompletionRate ?? 0}%`}
-          hint={`${data.intakeCompleted} finished onboarding`}
-        />
-        <InsightCard
-          tone="dusk"
-          label="Rating"
-          value={data.ratingDistribution?.avgRating?.toFixed(1) ?? '—'}
-          hint={
-            data.ratingDistribution
-              ? `${data.ratingDistribution.total} session ratings`
-              : 'Waiting on ratings'
-          }
-        />
-      </div>
 
-      <AppCard className="p-5">
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <Typography type="body">Activity</Typography>
-            <Typography type="body-xs" color="muted">
-              Hover a day for the exact count. Switch People / Sessions from the cards above, or here.
-            </Typography>
-          </div>
-          <div className="flex gap-1">
-            {(['signups', 'sessions'] as const).map((tab) => (
-              <Button
-                key={tab}
-                size="sm"
-                variant={chartTab === tab ? 'secondary' : 'ghost'}
-                onPress={() => setChartTab(tab)}
-              >
-                {tab === 'signups' ? 'Signups' : 'Sessions'}
-              </Button>
-            ))}
-          </div>
-        </div>
-        {chartData.length > 0 ? (
-          <BarChart
-            data={chartData}
-            height={220}
-            barColor={
-              chartTab === 'signups'
-                ? 'text-emerald-600 dark:text-emerald-400'
-                : 'text-sky-600 dark:text-sky-400'
-            }
-            label={chartTab === 'signups' ? 'signups' : 'sessions'}
-          />
-        ) : (
-          <Typography type="body-sm" color="muted" className="py-16 text-center">
-            {chartEmpty}
-          </Typography>
-        )}
-      </AppCard>
+        <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          {orderedGroups.map((group) => {
+            const meta = GROUP_META[group.id] ?? GROUP_META.stalled;
+            const title = group.id === 'stalled' ? 'Needs a look' : group.label;
+            return (
+              <InsightCard
+                key={group.id}
+                tone={meta.tone}
+                label={title}
+                value={group.count.toLocaleString()}
+                hint={group.detail}
+                icon={<HugeiconsIcon icon={meta.icon} size={16} strokeWidth={1.5} />}
+                active={active === group.id}
+                onPress={() => setActive(group.id)}
+              />
+            );
+          })}
+        </section>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
-        <AppCard className="p-5 lg:col-span-3">
-          <Typography type="body" className="mb-1">
-            Mood over time
-          </Typography>
-          <Typography type="body-xs" color="muted" className="mb-4">
-            Average journal mood. Hover a point to read the day.
-          </Typography>
-          {filteredMood && filteredMood.some((d) => d.avg_mood != null) ? (
-            <LineChart data={filteredMood.map((d) => ({ date: d.date, value: d.avg_mood }))} />
-          ) : (
-            <Typography type="body-sm" color="muted" className="py-12 text-center">
-              Mood shows up once people start logging days.
-            </Typography>
-          )}
-        </AppCard>
-
-        <AppCard className="flex flex-col gap-5 p-5 lg:col-span-2">
-          <div>
-            <Typography type="body">Path through the product</Typography>
-            <Typography type="body-xs" color="muted">
-              Open a step to inspect it.
-            </Typography>
-          </div>
-          <FunnelRow
-            label="Accounts"
-            value={data.totalUsers}
-            max={data.totalUsers}
-            href="/users"
-            barClass="bg-emerald-500"
-          />
-          <FunnelRow
-            label="Finished intake"
-            value={data.intakeCompleted}
-            max={Math.max(data.totalUsers, 1)}
-            href="/users"
-            barClass="bg-rose-400"
-          />
-          <FunnelRow
-            label="Active this week"
-            value={data.activeUsers7d}
-            max={Math.max(data.totalUsers, 1)}
-            barClass="bg-sky-500"
-          />
-          <FunnelRow
-            label="Active in 30 days"
-            value={data.activeUsers30d}
-            max={Math.max(data.totalUsers, 1)}
-            barClass="bg-violet-400"
-          />
-        </AppCard>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <AppCard className="p-5">
-          <div className="mb-4 flex items-end justify-between gap-3">
+        <section className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <Typography type="body">Session ratings</Typography>
-              <Typography type="body-xs" color="muted">
-                How sessions felt after the fact.
+              <Typography type="body">
+                {isQueue ? 'Needs a look' : (currentGroup?.label ?? 'People')}
+              </Typography>
+              <Typography type="body-xs" color="muted" className="mt-1">
+                {currentGroup?.detail}
               </Typography>
             </div>
-            {data.ratingDistribution ? (
-              <Typography type="h4" weight="normal">
-                {data.ratingDistribution.avgRating.toFixed(1)}
-              </Typography>
+            {isQueue && queue.length > 5 ? (
+              <Link href="/dashboard/needs-a-look" className="text-sm text-foreground hover:opacity-70">
+                Show all ({queue.length})
+              </Link>
             ) : null}
           </div>
-          {data.ratingDistribution ? (
-            <RatingDistribution
-              distribution={data.ratingDistribution.distribution}
-              total={data.ratingDistribution.total}
-            />
-          ) : (
-            <Typography type="body-sm" color="muted" className="py-12 text-center">
-              Ratings appear after people finish sessions.
-            </Typography>
-          )}
-        </AppCard>
 
-        <AppCard className="p-5">
-          <Typography type="body" className="mb-1">
-            Stress before and after
-          </Typography>
-          <Typography type="body-xs" color="muted" className="mb-6">
-            Average reported stress across people with both readings.
-          </Typography>
-          {data.stressReduction ? (
-            <div className="flex flex-col gap-5">
-              <div className="flex flex-col gap-2">
-                <div className="flex justify-between gap-3">
-                  <Typography type="body-sm" color="muted">
-                    Before
-                  </Typography>
-                  <Typography type="body-sm">{data.stressReduction.avgBefore.toFixed(1)}</Typography>
-                </div>
-                <div className="h-3 overflow-hidden rounded-full bg-orange-500/15">
-                  <div
-                    className="h-full rounded-full bg-orange-400"
-                    style={{ width: `${Math.min(100, (data.stressReduction.avgBefore / 10) * 100)}%` }}
-                  />
-                </div>
-              </div>
-              <div className="flex flex-col gap-2">
-                <div className="flex justify-between gap-3">
-                  <Typography type="body-sm" color="muted">
-                    After
-                  </Typography>
-                  <Typography type="body-sm">{data.stressReduction.avgAfter.toFixed(1)}</Typography>
-                </div>
-                <div className="h-3 overflow-hidden rounded-full bg-emerald-500/15">
-                  <div
-                    className="h-full rounded-full bg-emerald-500"
-                    style={{ width: `${Math.min(100, (data.stressReduction.avgAfter / 10) * 100)}%` }}
-                  />
-                </div>
-              </div>
-              <Typography
-                type="body-sm"
-                className={
-                  data.stressReduction.reductionPercent > 0
-                    ? 'text-emerald-700 dark:text-emerald-300'
-                    : 'text-rose-700 dark:text-rose-300'
-                }
-              >
-                {data.stressReduction.reductionPercent > 0
-                  ? `${data.stressReduction.reductionPercent}% lower after sessions`
-                  : `${Math.abs(data.stressReduction.reductionPercent)}% higher after sessions`}
-                <span className="text-muted">
-                  {' '}
-                  · {data.stressReduction.userCount} people
-                </span>
-              </Typography>
-            </div>
-          ) : (
-            <Typography type="body-sm" color="muted" className="py-12 text-center">
-              Stress comparison waits on session check-ins.
-            </Typography>
-          )}
-        </AppCard>
+          <ContentDirectory>
+            <Table variant="secondary">
+              <Table.ScrollContainer>
+                <Table.Content aria-label={isQueue ? 'Needs a look' : (currentGroup?.label ?? 'People')}>
+                  <Table.Header>
+                    <Table.Column isRowHeader>Person</Table.Column>
+                    {isQueue ? <Table.Column>Why</Table.Column> : null}
+                    <Table.Column className="w-28 text-right">Account</Table.Column>
+                  </Table.Header>
+                  <Table.Body
+                    renderEmptyState={() =>
+                      isQueue ? 'Nobody needs a look today.' : 'No one in this group yet.'
+                    }
+                  >
+                    {rows.map((person) => (
+                      <Table.Row key={person.id} id={person.id}>
+                        <Table.Cell>
+                          <Link href={`/users/${person.id}`} className="block hover:opacity-75">
+                            <CatalogTitle title={person.name} detail={person.email} />
+                          </Link>
+                        </Table.Cell>
+                        {isQueue ? (
+                          <Table.Cell>
+                            <span className="text-sm text-muted">{person.reason}</span>
+                          </Table.Cell>
+                        ) : null}
+                        <Table.Cell className="text-right">
+                          <Link
+                            href={`/users/${person.id}`}
+                            className={buttonVariants({ size: 'sm', variant: 'outline' })}
+                          >
+                            Open
+                          </Link>
+                        </Table.Cell>
+                      </Table.Row>
+                    ))}
+                  </Table.Body>
+                </Table.Content>
+              </Table.ScrollContainer>
+            </Table>
+          </ContentDirectory>
+        </section>
       </div>
-    </UserPageShell>
+    </AdminPage>
   );
 }

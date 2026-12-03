@@ -29,6 +29,7 @@ export const metadata: Metadata = {
 
 const adminLinks: NavItem[] = [
   { name: 'Dashboard', path: '/dashboard' },
+  { name: 'Insights', path: '/analytics' },
   { name: 'Users', path: '/users' },
   { name: 'Content', path: '/content' },
 ];

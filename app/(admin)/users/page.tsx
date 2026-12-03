@@ -4,24 +4,31 @@
 
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Button,
   Dropdown,
-  Input,
   Label,
   Pagination,
   Table,
   Typography,
 } from '@heroui/react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  Activity01Icon,
+  Clock01Icon,
+  Tick02Icon,
+  UserMultiple02Icon,
+} from '@hugeicons/core-free-icons';
 import type { SortDescriptor } from '@heroui/react';
 import Modal from '@/components/ui/Modal';
-import AppCard from '@/components/ui/AppCard';
 import { InsightCard } from '@/components/admin/InsightCard';
-import FieldSelect from '@/components/ui/FieldSelect';
-import { PageHeader } from '@/components/layout/UserPageShell';
-import { DashboardBodySkeleton } from '@/components/layout/PageSkeleton';
-import UserPageShell from '@/components/layout/UserPageShell';
+import { AdminNotice } from '@/components/admin/AdminNotice';
+import { AdminPage } from '@/components/admin/AdminShell';
+import { AdminTableSkeleton } from '@/components/admin/AdminLoaders';
+import { ExportButton } from '@/components/admin/ExportButton';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -71,16 +78,52 @@ const EMPTY_STATS: AdminStats = {
 };
 
 function pct(part: number, whole: number): string {
-  if (whole <= 0) return '—';
+  if (whole <= 0) return '0%';
   return `${Math.round((part / whole) * 100)}%`;
 }
 
 function formatNum(value: number | null | undefined, digits = 0): string {
-  if (value == null || Number.isNaN(value)) return '—';
+  if (value == null || Number.isNaN(value)) return '0';
   return value.toLocaleString(undefined, {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
+}
+
+function FilterGroup({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: { id: string; name: string }[];
+  onChange: (id: string) => void;
+}) {
+  return (
+    <div className="flex h-10 shrink-0 items-center gap-2 rounded-xl bg-default/40 px-1.5">
+      <span className="ps-1.5 text-xs text-muted">{label}</span>
+      <div role="group" aria-label={label} className="flex items-center">
+        {options.map((option) => {
+          const active = value === option.id;
+          return (
+            <button
+              key={option.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onChange(option.id)}
+              className={`h-7 rounded-lg px-2.5 text-sm ${
+                active ? 'bg-background text-foreground' : 'text-muted hover:text-foreground'
+              }`}
+            >
+              {option.name}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
 }
 
 function StatusChip({
@@ -93,10 +136,10 @@ function StatusChip({
   onPress?: () => void;
 }) {
   const tones = {
-    admin: 'bg-violet-500/20 text-violet-800 dark:text-violet-200',
-    user: 'bg-sky-500/20 text-sky-800 dark:text-sky-200',
-    done: 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-200',
-    pending: 'bg-amber-500/20 text-amber-800 dark:text-amber-200',
+    admin: 'bg-foreground/10 text-foreground',
+    user: 'bg-foreground/5 text-muted',
+    done: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200',
+    pending: 'bg-foreground/5 text-muted',
   };
   return (
     <button
@@ -106,31 +149,6 @@ function StatusChip({
     >
       {label}
     </button>
-  );
-}
-
-function FunnelRow({
-  label,
-  value,
-  max,
-  barClass,
-}: {
-  label: string;
-  value: number;
-  max: number;
-  barClass: string;
-}) {
-  const width = max > 0 ? Math.max(8, Math.round((value / max) * 100)) : 8;
-  return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex items-baseline justify-between gap-3">
-        <Typography type="body-sm">{label}</Typography>
-        <Typography type="body-sm">{value}</Typography>
-      </div>
-      <div className="h-2.5 overflow-hidden rounded-full bg-muted/15">
-        <div className={`h-full rounded-full ${barClass}`} style={{ width: `${width}%` }} />
-      </div>
-    </div>
   );
 }
 
@@ -317,15 +335,17 @@ function UserRowActions({
 // Main Page
 // ---------------------------------------------------------------------------
 
-export default function AdminUsersPage() {
+function AdminUsersBody() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const qParam = searchParams.get('q') ?? '';
   // State — full dataset fetched once; everything else is client-side derived
   const [allUsers, setAllUsers] = useState<UserEntry[]>([]);
   const [stats, setStats] = useState<AdminStats>(EMPTY_STATS);
   const [loading, setLoading] = useState(true);
-  const [processing, setProcessing] = useState(false); // brief processing indicator during filter changes
 
   // Filters
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(qParam);
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
   const [intakeFilter, setIntakeFilter] = useState('all');
@@ -360,6 +380,10 @@ export default function AdminUsersPage() {
   // Toast
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
+  useEffect(() => {
+    setSearch(qParam);
+  }, [qParam]);
+
   // Debounce search input
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search), 300);
@@ -373,8 +397,6 @@ export default function AdminUsersPage() {
       // Only show full-page loader on initial load; use table overlay for re-fetches
       if (allUsers.length === 0) {
         setLoading(true);
-      } else {
-        setProcessing(true);
       }
       try {
         const res = await fetch('/api/admin/users?limit=1000&page=1');
@@ -387,8 +409,6 @@ export default function AdminUsersPage() {
       } finally {
         if (!cancelled) {
           setLoading(false);
-          // Brief processing indicator during filter debounce
-          setTimeout(() => setProcessing(false), 250);
         }
       }
     };
@@ -582,29 +602,11 @@ export default function AdminUsersPage() {
     const total = allUsers.length;
     const admins = allUsers.filter((user) => user.role === 'admin').length;
     const intake = allUsers.filter((user) => user.intake_completed).length;
-    const withSessions = allUsers.filter((user) => user.sessions_completed > 0).length;
     const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
     const new7d = allUsers.filter((user) => new Date(user.created_at).getTime() >= cutoff).length;
-    const days = Array.from({ length: 14 }, (_, index) => {
-      const date = new Date();
-      date.setHours(0, 0, 0, 0);
-      date.setDate(date.getDate() - (13 - index));
-      return date.getTime();
-    });
-    const spark = days.map((start) => {
-      const end = start + 24 * 60 * 60 * 1000;
-      return allUsers.filter((user) => {
-        const joined = new Date(user.created_at).getTime();
-        return joined >= start && joined < end;
-      }).length;
-    });
-    return { total, admins, intake, pending: Math.max(0, total - intake), withSessions, new7d, spark };
+    return { total, admins, pending: Math.max(0, total - intake), new7d };
   }, [allUsers]);
 
-  const stressDelta =
-    stats.avgStressBefore != null && stats.avgStressAfter != null
-      ? stats.avgStressAfter - stats.avgStressBefore
-      : null;
   const hasFilters =
     roleFilter !== 'all' || intakeFilter !== 'all' || joinedFilter !== 'all' || Boolean(search);
   const clearFilters = () => {
@@ -612,6 +614,7 @@ export default function AdminUsersPage() {
     setIntakeFilter('all');
     setJoinedFilter('all');
     setSearch('');
+    if (qParam) router.replace('/users');
   };
 
   const pageNumbers = useMemo(() => {
@@ -638,152 +641,110 @@ export default function AdminUsersPage() {
 
   if (loading) {
     return (
-      <UserPageShell wide="75">
-        <PageHeader title="Users" />
-        <DashboardBodySkeleton />
-      </UserPageShell>
+      <AdminPage>
+        <AdminTableSkeleton />
+      </AdminPage>
     );
   }
 
   return (
-    <UserPageShell wide="75">
-      <PageHeader
-        title="Users"
-        subtitle="Click a card to filter the table. Chips in the list do the same."
+    <AdminPage>
+      <AdminNotice
+        id="users-intake"
+        title="Some accounts have not finished intake"
+        detail="Show only the people who still need to complete onboarding."
+        actionLabel="Show pending"
+        onAction={() => {
+          setIntakeFilter('pending');
+          setCurrentPage(1);
+        }}
       />
-
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <InsightCard
           tone="meadow"
           label="Accounts"
           value={formatNum(live.total)}
           hint={`${live.admins} admin${live.admins === 1 ? '' : 's'}`}
-          spark={live.spark}
-          active={!hasFilters}
-          onPress={clearFilters}
+          icon={<HugeiconsIcon icon={UserMultiple02Icon} size={16} strokeWidth={1.5} />}
         />
         <InsightCard
           tone="mist"
           label="New this week"
           value={formatNum(live.new7d)}
           hint="Joined in the last 7 days"
-          active={joinedFilter === '7d'}
-          onPress={() => {
-            setJoinedFilter('7d');
-            setCurrentPage(1);
-          }}
+          icon={<HugeiconsIcon icon={Clock01Icon} size={16} strokeWidth={1.5} />}
         />
         <InsightCard
           tone="bloom"
           label="Intake pending"
           value={formatNum(live.pending)}
           hint={`${pct(live.pending, live.total)} of accounts`}
-          active={intakeFilter === 'pending'}
-          onPress={() => {
-            setIntakeFilter('pending');
-            setCurrentPage(1);
-          }}
+          icon={<HugeiconsIcon icon={Tick02Icon} size={16} strokeWidth={1.5} />}
         />
         <InsightCard
           tone="dusk"
           label="Active (7 days)"
           value={formatNum(stats.activeUsers7d)}
           hint={`${pct(stats.activeUsers7d, live.total || stats.totalUsers)} of accounts`}
+          icon={<HugeiconsIcon icon={Activity01Icon} size={16} strokeWidth={1.5} />}
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
-        <AppCard className="flex flex-col gap-5 p-5 lg:col-span-2">
-          <div>
-            <Typography type="body">In the list</Typography>
-            <Typography type="body-xs" color="muted">
-              Counts from everyone loaded, not just this page.
-            </Typography>
-          </div>
-          <FunnelRow
-            label="Accounts"
-            value={live.total}
-            max={live.total}
-            barClass="bg-emerald-500"
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+          <label className="flex h-10 min-w-0 flex-1 items-center rounded-xl bg-default/40 px-3">
+            <span className="sr-only">Search by email</span>
+            <input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search by email"
+              className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted"
+            />
+          </label>
+          <FilterGroup
+            label="Role"
+            value={roleFilter}
+            onChange={(key) => {
+              setRoleFilter(key);
+              setCurrentPage(1);
+            }}
+            options={[
+              { id: 'all', name: 'All' },
+              { id: 'user', name: 'User' },
+              { id: 'admin', name: 'Admin' },
+            ]}
           />
-          <FunnelRow
-            label="Finished intake"
-            value={live.intake}
-            max={Math.max(live.total, 1)}
-            barClass="bg-rose-400"
+          <FilterGroup
+            label="Intake"
+            value={intakeFilter}
+            onChange={(key) => {
+              setIntakeFilter(key);
+              setCurrentPage(1);
+            }}
+            options={[
+              { id: 'all', name: 'All' },
+              { id: 'completed', name: 'Done' },
+              { id: 'pending', name: 'Pending' },
+            ]}
           />
-          <FunnelRow
-            label="Has sessions"
-            value={live.withSessions}
-            max={Math.max(live.total, 1)}
-            barClass="bg-sky-500"
-          />
-          {stressDelta != null ? (
-            <Typography type="body-xs" color="muted">
-              Average stress {formatNum(stats.avgStressBefore, 2)} → {formatNum(stats.avgStressAfter, 2)}
-            </Typography>
+          {hasFilters ? (
+            <Button size="sm" variant="ghost" className="shrink-0" onPress={clearFilters}>
+              Clear
+            </Button>
           ) : null}
-        </AppCard>
-
-        <div className="flex flex-col gap-4 lg:col-span-3">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-            <div className="min-w-0 flex-1">
-              <Input
-                fullWidth
-                placeholder="Search by email"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3 lg:w-[22rem]">
-              <FieldSelect
-                placeholder="All roles"
-                selectedKey={roleFilter}
-                onChange={(key) => {
-                  setRoleFilter(key);
-                  setCurrentPage(1);
-                }}
-                items={[
-                  { id: 'all', name: 'All roles' },
-                  { id: 'user', name: 'User' },
-                  { id: 'admin', name: 'Admin' },
-                ]}
-              />
-              <FieldSelect
-                placeholder="All intake"
-                selectedKey={intakeFilter}
-                onChange={(key) => {
-                  setIntakeFilter(key);
-                  setCurrentPage(1);
-                }}
-                items={[
-                  { id: 'all', name: 'All intake' },
-                  { id: 'completed', name: 'Completed' },
-                  { id: 'pending', name: 'Pending' },
-                ]}
-              />
-            </div>
-            {hasFilters ? (
-              <Button size="sm" variant="ghost" onPress={clearFilters}>
-                Clear
-              </Button>
-            ) : null}
-          </div>
-          {processing ? (
-            <Typography type="body-xs" color="muted">
-              Updating…
-            </Typography>
-          ) : (
-            <Typography type="body-xs" color="muted">
-              {displayedUsers.pagination.totalUsers} matching
-              {joinedFilter === '7d' ? ' · joined this week' : ''}
-            </Typography>
-          )}
+          <ExportButton href="/api/admin/export/users" />
         </div>
-      </div>
 
-      <div className="flex flex-col gap-4">
-        <Table>
+        <div className="users-directory">
+        <style>{`
+          .users-directory .table-root { background: transparent; padding: 0; }
+          .users-directory .table__header,
+          .users-directory .table__column,
+          .users-directory .table__footer { background: transparent; }
+          .users-directory .table__column::after { display: none; }
+          .users-directory .table__footer { padding-inline: 0; }
+        `}</style>
+        <Table variant="secondary">
         <Table.ScrollContainer>
           <Table.Content
             aria-label="Users"
@@ -794,23 +755,23 @@ export default function AdminUsersPage() {
               <Table.Column allowsSorting isRowHeader id="email">
                 {({ sortDirection }) => <SortableHeader label="Email" sortDirection={sortDirection} />}
               </Table.Column>
-              <Table.Column allowsSorting id="role">
+              <Table.Column allowsSorting id="role" className="w-28">
                 {({ sortDirection }) => <SortableHeader label="Role" sortDirection={sortDirection} />}
               </Table.Column>
-              <Table.Column allowsSorting id="intake_completed">
+              <Table.Column allowsSorting id="intake_completed" className="w-32">
                 {({ sortDirection }) => (
                   <SortableHeader label="Intake" sortDirection={sortDirection} />
                 )}
               </Table.Column>
-              <Table.Column allowsSorting id="sessions_completed">
+              <Table.Column allowsSorting id="sessions_completed" className="w-28">
                 {({ sortDirection }) => (
                   <SortableHeader label="Sessions" sortDirection={sortDirection} />
                 )}
               </Table.Column>
-              <Table.Column allowsSorting id="created_at">
+              <Table.Column allowsSorting id="created_at" className="w-36">
                 {({ sortDirection }) => <SortableHeader label="Joined" sortDirection={sortDirection} />}
               </Table.Column>
-              <Table.Column>Actions</Table.Column>
+              <Table.Column className="w-16">Actions</Table.Column>
             </Table.Header>
             <Table.Body
               renderEmptyState={() => (
@@ -826,7 +787,11 @@ export default function AdminUsersPage() {
             >
               {displayedUsers.users.map((u) => (
                 <Table.Row key={u.id} id={u.id}>
-                  <Table.Cell>{u.email}</Table.Cell>
+                  <Table.Cell>
+                    <Link href={`/users/${u.id}`} className="block max-w-[28rem] truncate hover:opacity-70">
+                      {u.email}
+                    </Link>
+                  </Table.Cell>
                   <Table.Cell>
                     <StatusChip
                       label={u.role === 'admin' ? 'Admin' : 'User'}
@@ -932,6 +897,7 @@ export default function AdminUsersPage() {
         </Table.Footer>
       </Table>
       </div>
+      </div>
 
       <ConfirmModal
         isOpen={confirmModal.isOpen}
@@ -944,6 +910,20 @@ export default function AdminUsersPage() {
       />
 
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
-    </UserPageShell>
+    </AdminPage>
+  );
+}
+
+export default function AdminUsersPage() {
+  return (
+    <Suspense
+      fallback={
+        <AdminPage>
+          <AdminTableSkeleton />
+        </AdminPage>
+      }
+    >
+      <AdminUsersBody />
+    </Suspense>
   );
 }
