@@ -7,6 +7,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { CheckmarkCircle02Icon } from '@hugeicons/core-free-icons';
 import Modal from '@/components/ui/Modal';
 import { beginPaidCheckout, type CheckoutStart } from '@/components/billing/startCheckout';
+import { useLiveOffers } from '@/hooks/useCatalogOffers';
 import { coreOffers, formatOfferPrice, type BillingOffer } from '@/lib/billing/catalog';
 
 const LEAD: Record<BillingOffer['kind'], string> = {
@@ -92,6 +93,7 @@ export default function BundlePromoModal() {
   const [entitled, setEntitled] = useState<string[]>([]);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const promoOffers = useLiveOffers(PROMO_OFFERS);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -147,7 +149,7 @@ export default function BundlePromoModal() {
         </div>
 
         <div className="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1 sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-4">
-          {PROMO_OFFERS.map((offer) => (
+          {promoOffers.map((offer) => (
             <PlanCard
               key={offer.key}
               offer={offer}

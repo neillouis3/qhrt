@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { missingRelation } from '@/lib/apiError';
+import { emailReceipt } from '@/lib/email/triggers';
 import { sharedCookieDomain } from '@/lib/hosts';
 import { supabaseServer } from '@/lib/supabaseClient';
 import {
@@ -153,6 +154,39 @@ export async function canOpenModule(
 }
 
 export type GrantSource = 'stripe' | 'helcim' | 'demo' | 'grant';
+export type PurchaseStatus = 'paid' | 'granted' | 'expired' | 'open';
+
+export function purchaseStatus(source: string | null | undefined, expiresAt: string | null | undefined): PurchaseStatus {
+  if (expiresAt && Date.parse(expiresAt) <= Date.now()) return 'expired';
+  if (source === 'grant' || source === 'demo') return 'granted';
+  if (source === 'stripe' || source === 'helcim') return 'paid';
+  return 'open';
+}
+
+/** Display id for a payment row: Helcim/Stripe id when we have one, otherwise a short QHRT reference. */
+export function displayBillingReference(input: {
+  id?: string | null;
+  helcimTransactionId?: string | null;
+  stripeCheckoutSessionId?: string | null;
+}): string | null {
+  const helcim = input.helcimTransactionId?.trim();
+  if (helcim) {
+    const digits = helcim.replace(/\D/g, '');
+    if (digits) return `INV${digits.slice(-9).padStart(9, '0')}`;
+    return helcim.toUpperCase().startsWith('INV') ? helcim : `INV${helcim.slice(-9)}`;
+  }
+  const stripe = input.stripeCheckoutSessionId?.trim();
+  if (stripe) {
+    const tail = stripe.replace(/[^a-zA-Z0-9]/g, '').slice(-9).toUpperCase();
+    return tail ? `INV${tail}` : null;
+  }
+  const compact = input.id?.replace(/-/g, '') ?? '';
+  if (compact.length >= 8) {
+    const n = Number.parseInt(compact.slice(0, 8), 16);
+    if (Number.isFinite(n)) return `INV${String(n % 1_000_000_000).padStart(9, '0')}`;
+  }
+  return null;
+}
 
 export async function grantOffer(input: {
   userId: string;
@@ -187,6 +221,13 @@ export async function grantOffer(input: {
 
   if (error && !missingRelation(error)) {
     console.error('[billing] grant failed:', error.message, error.code);
+  }
+  if (!error && input.source !== 'grant') {
+    emailReceipt({
+      userId: input.userId,
+      offerKey: input.offerKey,
+      reference: input.stripeCheckoutSessionId ?? input.helcimTransactionId ?? null,
+    });
   }
 
   const keys = await entitledOfferKeys(input.userId, input.cookies);

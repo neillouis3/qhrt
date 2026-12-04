@@ -20,6 +20,7 @@ import {
   helcimPaymentApproved,
   parseHelcimEventMessage,
 } from '@/lib/billing/helcim';
+import { recordPromoRedemption } from '@/lib/billing/offers';
 import { rateLimit } from '@/lib/rateLimiter';
 
 export async function POST(request: NextRequest) {
@@ -76,6 +77,17 @@ export async function POST(request: NextRequest) {
       cookies: cookiesFromRequest(request),
       helcimTransactionId: transactionId || null,
     });
+
+    if (session.promoCode) {
+      await recordPromoRedemption({
+        code: session.promoCode,
+        userId: session.userId,
+        offerKey: session.offerKey,
+        amountCents: session.amountCents,
+        discountCents: session.discountCents ?? 0,
+        ref: `helcim:${transactionId || session.checkoutToken}`,
+      });
+    }
 
     const response = NextResponse.json({
       ok: true,

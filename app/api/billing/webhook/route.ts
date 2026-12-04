@@ -14,6 +14,7 @@ import {
   verifyHelcimWebhookSignature,
 } from '@/lib/billing/helcim';
 import { getStripe, stripeWebhookSecret } from '@/lib/billing/stripe';
+import { recordStripePromo } from '@/lib/billing/stripePromo';
 
 async function handleHelcimWebhook(raw: string, request: NextRequest): Promise<NextResponse> {
   if (!verifyHelcimWebhookSignature(raw, request.headers)) {
@@ -94,6 +95,7 @@ async function handleStripeWebhook(raw: string, request: NextRequest): Promise<N
         stripeCheckoutSessionId: session.id,
         stripeSubscriptionId: typeof session.subscription === 'string' ? session.subscription : null,
       });
+      await recordStripePromo(session, userId, offerKey);
     }
   }
 

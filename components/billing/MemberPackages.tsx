@@ -6,7 +6,8 @@ import { Typography } from '@heroui/react';
 import UserPageShell from '@/components/layout/UserPageShell';
 import { PlanPicker } from '@/components/billing/PlanPicker';
 import { beginPaidCheckout, type CheckoutStart } from '@/components/billing/startCheckout';
-import { BILLING_OFFERS, getOffer, type BillingOffer, type PublicOffer } from '@/lib/billing/catalog';
+import { PromoCodeField, type AppliedPromo } from '@/components/billing/PromoCodeField';
+import { getOffer, offerFromPublic, type BillingOffer, type PublicOffer } from '@/lib/billing/catalog';
 
 type OfferRow = PublicOffer & { entitled: boolean };
 
@@ -28,8 +29,7 @@ function bannerFromQuery(params: URLSearchParams): string | null {
 }
 
 function offersFromPayload(rows: OfferRow[]): BillingOffer[] {
-  const byKey = new Map(BILLING_OFFERS.map((offer) => [offer.key, offer]));
-  return rows.map((row) => byKey.get(row.key)).filter((offer): offer is BillingOffer => Boolean(offer));
+  return rows.map((row) => offerFromPublic(row));
 }
 
 export default function MemberPackages() {
@@ -38,6 +38,7 @@ export default function MemberPackages() {
   const [payload, setPayload] = useState<OffersPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [promo, setPromo] = useState<AppliedPromo | null>(null);
   const banner = bannerFromQuery(searchParams);
 
   useEffect(() => {
@@ -68,7 +69,11 @@ export default function MemberPackages() {
       const res = await fetch('/api/billing/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ offerKey, moduleSlug }),
+        body: JSON.stringify({
+          offerKey,
+          moduleSlug,
+          ...(promo?.offers.some((offer) => offer.key === offerKey) ? { promoCode: promo.code } : {}),
+        }),
       });
       const data = (await res.json().catch(() => ({}))) as CheckoutStart;
       if (!res.ok) {
@@ -120,6 +125,8 @@ export default function MemberPackages() {
           {error}
         </Typography>
       ) : null}
+
+      {payload && payload.role !== 'admin' ? <PromoCodeField applied={promo} onChange={setPromo} /> : null}
 
       {payload ? (
         <PlanPicker

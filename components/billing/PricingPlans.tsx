@@ -9,10 +9,8 @@ import { ArrowDown01Icon, Tick02Icon } from '@hugeicons/core-free-icons';
 import { OfferBundleCard, OfferPlanCard } from '@/components/billing/OfferCards';
 import { OfferModal } from '@/components/billing/OfferModal';
 import { useSession } from '@/hooks/useSession';
-import { coreOffers, lessonsOfferPath, themedBundles, type BillingOffer } from '@/lib/billing/catalog';
-
-const CORE_OFFERS = coreOffers();
-const BUNDLES = themedBundles();
+import { useLiveOffers } from '@/hooks/useCatalogOffers';
+import { BILLING_OFFERS, coreOffers, lessonsOfferPath, themedBundles, type BillingOffer } from '@/lib/billing/catalog';
 
 const COMPARE_ROWS: Array<{ label: string; plans: string[] }> = [
   { label: 'Journal, practice, and check-ins', plans: ['included', 'module-sleep', 'module-life-transitions', 'program'] },
@@ -112,7 +110,7 @@ function BundleCard({ offer, onChoose }: { offer: BillingOffer; onChoose: () => 
   );
 }
 
-function CompareTable() {
+function CompareTable({ offers: CORE_OFFERS }: { offers: BillingOffer[] }) {
   return (
     <div className="w-full max-w-full overflow-x-auto">
       <div
@@ -180,6 +178,9 @@ export default function PricingPlans({
   const { session } = useSession();
   const signedIn = Boolean(session);
   const [guestOffer, setGuestOffer] = useState<BillingOffer | null>(null);
+  const offers = useLiveOffers(BILLING_OFFERS);
+  const CORE_OFFERS = coreOffers(offers);
+  const BUNDLES = themedBundles(offers);
 
   const choose = (offer: BillingOffer) => {
     if (!signedIn) {
@@ -252,7 +253,7 @@ export default function PricingPlans({
         <Typography type="h3" weight="normal" className="tracking-tight">
           Compare plans
         </Typography>
-        <CompareTable />
+        <CompareTable offers={CORE_OFFERS} />
       </section>
 
       <section className="flex flex-col gap-4">

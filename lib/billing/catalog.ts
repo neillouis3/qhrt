@@ -231,3 +231,29 @@ export function publicOfferView(offer: BillingOffer) {
 }
 
 export type PublicOffer = ReturnType<typeof publicOfferView>;
+
+export function offerFromPublic(row: PublicOffer): BillingOffer {
+  return {
+    key: row.key,
+    kind: row.kind,
+    title: row.title,
+    summary: row.summary,
+    details: row.details,
+    priceCents: row.priceCents,
+    currency: 'usd',
+    interval: row.interval,
+    unlocks: row.unlocks,
+    featured: row.featured,
+    badge: row.badge ?? undefined,
+  };
+}
+
+/** Swaps in admin-set price and copy for any offer the live catalog has. */
+export function withLiveOffers(offers: BillingOffer[], live: PublicOffer[] | null): BillingOffer[] {
+  if (!live) return offers;
+  const byKey = new Map(live.map((row) => [row.key, row]));
+  return offers.flatMap((offer) => {
+    const row = byKey.get(offer.key);
+    return row ? [offerFromPublic(row)] : [];
+  });
+}

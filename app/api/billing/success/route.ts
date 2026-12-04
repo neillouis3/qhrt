@@ -9,6 +9,7 @@ import {
   grantOffer,
   rememberStripeCustomer,
 } from '@/lib/billing/access';
+import { recordStripePromo } from '@/lib/billing/stripePromo';
 import { getStripe } from '@/lib/billing/stripe';
 
 export async function GET(request: NextRequest) {
@@ -42,6 +43,8 @@ export async function GET(request: NextRequest) {
       stripeCheckoutSessionId: session.id,
       stripeSubscriptionId: typeof session.subscription === 'string' ? session.subscription : null,
     });
+
+    await recordStripePromo(session, userId, offerKey);
 
     const response = NextResponse.redirect(
       new URL(`${packagesPath()}?unlocked=1`, origin)

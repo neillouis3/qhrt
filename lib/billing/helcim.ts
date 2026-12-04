@@ -18,6 +18,8 @@ export type HelcimCheckoutSession = {
   currency: string;
   invoiceNumber: string;
   exp: number;
+  promoCode?: string;
+  discountCents?: number;
 };
 
 export function helcimApiToken(): string {
