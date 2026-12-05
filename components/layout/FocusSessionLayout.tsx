@@ -7,6 +7,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { PauseIcon } from '@hugeicons/core-free-icons';
 import Logo from '@/components/ui/Logo';
 import ThemeSwitcher from '@/components/nav/ThemeSwitcher';
+import HelpButton from '@/components/user/HelpButton';
 
 function FadeScroll({ children }: { children: ReactNode }) {
   return (
@@ -55,16 +56,15 @@ function SidebarBody({
           <FadeScroll>{progress}</FadeScroll>
         </div>
       </nav>
-      {onPause || showTheme ? (
-        <div className="flex shrink-0 items-center gap-1 px-5 pb-6 pt-6">
-          {onPause ? <PauseButton onPause={onPause} /> : null}
-          {showTheme ? (
-            <div className="ml-auto">
-              <ThemeSwitcher />
-            </div>
-          ) : null}
-        </div>
-      ) : null}
+      <div className="flex shrink-0 items-center gap-1 px-5 pb-6 pt-6">
+        {onPause ? <PauseButton onPause={onPause} /> : null}
+        <HelpButton />
+        {showTheme ? (
+          <div className="ml-auto">
+            <ThemeSwitcher />
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -76,6 +76,8 @@ export default function FocusSessionLayout({
   subtitle,
   actions,
   leadingActions,
+  toolbarStart,
+  toolbarEnd,
   onPause,
   contentAlign = 'center',
   wide = false,
@@ -89,6 +91,10 @@ export default function FocusSessionLayout({
   subtitle?: string;
   actions?: ReactNode;
   leadingActions?: ReactNode;
+  /** Shown only in fullscreen, as a separate pill to the left of the main toolbar. */
+  toolbarStart?: ReactNode;
+  /** Shown only in fullscreen, as a separate pill to the right of the main toolbar. */
+  toolbarEnd?: ReactNode;
   onPause?: () => void;
   contentAlign?: 'center' | 'start';
   wide?: boolean;
@@ -136,6 +142,7 @@ export default function FocusSessionLayout({
               Progress
             </Button>
             {onPause ? <PauseButton onPause={onPause} /> : null}
+            <HelpButton iconOnly />
             {showTheme ? <ThemeSwitcher /> : null}
           </div>
         </header>
@@ -186,11 +193,22 @@ export default function FocusSessionLayout({
           </div>
         </main>
       </div>
-      {immersive && (leadingActions || actions) ? (
-        <div className="pointer-events-none absolute inset-x-0 bottom-6 z-10 flex justify-center px-4">
-          <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-2 rounded-full border border-border bg-background/95 px-3 py-2 shadow-[0_16px_40px_-18px_rgba(15,23,42,0.45)] backdrop-blur">
-            {leadingActions}
-            {actions}
+      {immersive && (leadingActions || actions || toolbarStart || toolbarEnd) ? (
+        <div className="pointer-events-none absolute inset-x-0 bottom-6 z-10 flex justify-center gap-2 px-4">
+          {leadingActions || actions ? (
+            <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-2 rounded-full border border-border bg-background/95 px-3 py-2 shadow-[0_16px_40px_-18px_rgba(15,23,42,0.45)] backdrop-blur">
+              {leadingActions}
+              {actions}
+            </div>
+          ) : null}
+          {toolbarStart ? (
+            <div className="pointer-events-auto flex max-w-full flex-wrap items-center gap-2 rounded-full border border-border bg-background/95 px-4 py-2 shadow-[0_16px_40px_-18px_rgba(15,23,42,0.45)] backdrop-blur">
+              {toolbarStart}
+            </div>
+          ) : null}
+          <div className="pointer-events-auto flex max-w-full flex-wrap items-center gap-2 rounded-full border border-border bg-background/95 px-3 py-2 shadow-[0_16px_40px_-18px_rgba(15,23,42,0.45)] backdrop-blur">
+            {toolbarEnd}
+            <HelpButton iconOnly />
           </div>
         </div>
       ) : null}

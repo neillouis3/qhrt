@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Card, Typography, buttonVariants } from '@heroui/react';
 import { surfaceClass } from '@/components/ui/AppCard';
 import PublicPage from '@/components/layout/PublicPage';
+import ContactSupportCard from '@/components/user/ContactSupportCard';
 
 export const metadata: Metadata = {
   title: 'Contact',
@@ -36,6 +37,7 @@ export default function ContactPage() {
       intro="QHRT is a small team. Start with the pages below for account, privacy, and how the product may be used."
     >
       <section className="flex flex-col gap-10 pb-8">
+        <ContactSupportCard />
         <ul className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {topics.map((topic) => (
             <li key={topic.title}>

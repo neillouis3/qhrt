@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Typography } from '@heroui/react';
+import { Typography, buttonVariants } from '@heroui/react';
 import { useLocale } from '@/context/LocaleContext';
 
 type CrisisResourcesProps = {
@@ -30,28 +30,41 @@ export default function CrisisResources({ variant = 'full' }: CrisisResourcesPro
 
   return (
     <div className="flex flex-col gap-3">
-      <Typography type="body-sm" color="muted">
-        {t('crisis.intro')}
-      </Typography>
-      <ul className="flex flex-col gap-3">
-        <li className="flex flex-col gap-0.5">
+      <div className="flex flex-col gap-2.5">
+        <div className="flex items-center justify-between gap-4 rounded-xl bg-default/30 px-4 py-3.5">
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="text-sm font-medium">{t('crisis.line988')}</span>
+            <span className="text-xs text-muted">
+              Free, confidential, 24/7 in the US · Press 1 for veterans · Press 2 for Spanish
+            </span>
+          </div>
           <Link
             href="tel:988"
-            className="text-sm text-brand underline-offset-2 hover:underline"
+            className={`${buttonVariants({ size: 'sm', variant: 'primary' })} shrink-0`}
           >
-            {t('crisis.line988')}
+            Call 988
           </Link>
-          <Typography type="body-xs" color="muted">
-            {t('crisis.line988Detail')}
-          </Typography>
-        </li>
-        <li className="flex flex-col gap-0.5">
-          <Typography type="body-sm">{t('crisis.emergency')}</Typography>
-          <Typography type="body-xs" color="muted">
-            {t('crisis.emergencyDetail')}
-          </Typography>
-        </li>
-      </ul>
+        </div>
+
+        <div className="flex items-center justify-between gap-4 rounded-xl bg-default/30 px-4 py-3.5">
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="text-sm font-medium">{t('crisis.emergency')}</span>
+            <span className="text-xs text-muted">
+              Immediate danger anywhere in the US
+            </span>
+          </div>
+          <Link
+            href="tel:911"
+            className={`${buttonVariants({ size: 'sm', variant: 'outline' })} shrink-0`}
+          >
+            Call 911
+          </Link>
+        </div>
+      </div>
+
+      <Typography type="body-xs" color="muted" className="px-1">
+        QHRT is self-paced wellness coaching, not therapy or emergency care.
+      </Typography>
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { useEffect, type ReactNode } from 'react';
 import Link from 'next/link';
 import Logo from '@/components/ui/Logo';
 import { AccountMenu } from '@/components/nav/UserMenu';
+import HelpButton from '@/components/user/HelpButton';
 import { rememberPractice, type PracticeId } from '@/lib/practices';
 
 function ChevronLeftIcon() {
@@ -51,7 +52,10 @@ export function PracticeFocusShell({
             <Logo decorative />
           </Link>
         )}
-        <AccountMenu />
+        <div className="flex items-center gap-2">
+          <HelpButton />
+          <AccountMenu />
+        </div>
       </header>
       <div className="relative z-0 flex min-h-0 flex-1 flex-col">{children}</div>
     </div>
