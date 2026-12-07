@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { requireAdmin } from '@/lib/adminAuth';
+import { logAdminAction, readAdmin } from '@/lib/adminAccess';
 import { apiError, schemaMissingResponse } from '@/lib/apiError';
 import { clearBadgeImage, saveBadgeImage, saveBadgePreset } from '@/lib/moduleBadgeStore';
-import { BADGE_SQL_FILE, isBadgePreset } from '@/lib/moduleBadges';
+import { BADGE_SQL_FILE, isBadgeHex, isBadgeIconScale, isBadgePreset, isBadgeShape } from '@/lib/moduleBadges';
 import { rateLimit } from '@/lib/rateLimiter';
 
 const TAG = '[api/admin/modules/badge]';
@@ -16,25 +16,31 @@ function badgeResponse(result: { badge: unknown } | { missing: true } | { notFou
 }
 
 export async function PUT(request: NextRequest, context: { params: Promise<{ id: string }> }) {
-  const authCheck = await requireAdmin(request);
-  if (authCheck) return authCheck;
+  const actor = await readAdmin(request);
+  if (actor instanceof NextResponse) return actor;
 
   try {
     const { id } = await context.params;
     const body = await request.json().catch(() => null);
     const preset = body && typeof body === 'object' ? body.preset : null;
     if (!isBadgePreset(preset)) {
-      return NextResponse.json({ error: 'Choose a star, bed, or arm badge.' }, { status: 400 });
+      return NextResponse.json({ error: 'Choose a badge.' }, { status: 400 });
     }
-    return badgeResponse(await saveBadgePreset(id, preset));
+    const from = body && typeof body === 'object' && isBadgeHex(body.from) ? body.from : null;
+    const to = body && typeof body === 'object' && isBadgeHex(body.to) ? body.to : null;
+    const shape = body && typeof body === 'object' && isBadgeShape(body.shape) ? body.shape : null;
+    const iconScale = body && typeof body === 'object' && isBadgeIconScale(body.iconScale) ? body.iconScale : null;
+    const result = await saveBadgePreset(id, preset, { from, to, shape, iconScale });
+    if ('badge' in result) await logAdminAction(actor.id, 'badge.update', 'Updated a module badge.');
+    return badgeResponse(result);
   } catch (err) {
     return apiError(err, `${TAG} PUT`);
   }
 }
 
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
-  const authCheck = await requireAdmin(request);
-  if (authCheck) return authCheck;
+  const actor = await readAdmin(request);
+  if (actor instanceof NextResponse) return actor;
 
   try {
     const { id } = await context.params;
@@ -51,19 +57,23 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     const file = form.get('file');
     if (!(file instanceof File)) return NextResponse.json({ error: 'Choose an image to upload.' }, { status: 400 });
     const bytes = new Uint8Array(await file.arrayBuffer());
-    return badgeResponse(await saveBadgeImage(id, bytes));
+    const result = await saveBadgeImage(id, bytes);
+    if ('badge' in result) await logAdminAction(actor.id, 'badge.update', 'Updated a module badge.');
+    return badgeResponse(result);
   } catch (err) {
     return apiError(err, `${TAG} POST`);
   }
 }
 
 export async function DELETE(request: NextRequest, context: { params: Promise<{ id: string }> }) {
-  const authCheck = await requireAdmin(request);
-  if (authCheck) return authCheck;
+  const actor = await readAdmin(request);
+  if (actor instanceof NextResponse) return actor;
 
   try {
     const { id } = await context.params;
-    return badgeResponse(await clearBadgeImage(id));
+    const result = await clearBadgeImage(id);
+    if ('badge' in result) await logAdminAction(actor.id, 'badge.update', 'Cleared a module badge.');
+    return badgeResponse(result);
   } catch (err) {
     return apiError(err, `${TAG} DELETE`);
   }

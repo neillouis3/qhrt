@@ -9,7 +9,7 @@
 CREATE TABLE IF NOT EXISTS public.module_achievement_badges (
   module_id UUID PRIMARY KEY REFERENCES public.learning_modules(id) ON DELETE CASCADE,
   preset TEXT NOT NULL DEFAULT 'star'
-    CHECK (preset IN ('star', 'sleep-bed', 'body-arm')),
+    CHECK (preset IN ('star', 'sleep-bed', 'body-arm', 'heart', 'leaf', 'sun', 'moon', 'book', 'mind')),
   mime_type TEXT
     CHECK (mime_type IS NULL OR mime_type IN ('image/jpeg', 'image/png', 'image/webp')),
   image_base64 TEXT

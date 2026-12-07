@@ -4,10 +4,11 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Typography, buttonVariants } from '@heroui/react';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { ArrowLeft01Icon, PrinterIcon } from '@hugeicons/core-free-icons';
+import { ArrowLeft01Icon, Copy01Icon, PrinterIcon, Tick02Icon } from '@hugeicons/core-free-icons';
 import AppCard from '@/components/ui/AppCard';
-import UserPageShell, { PageHeader } from '@/components/layout/UserPageShell';
-import type { ModuleBadge } from '@/lib/moduleBadges';
+import UserPageShell from '@/components/layout/UserPageShell';
+import { BadgeMedallion } from '@/components/user/AchievementBadge';
+import { badgeGradient, type ModuleBadge } from '@/lib/moduleBadges';
 
 type CertificateData = {
   earned: boolean;
@@ -49,16 +50,55 @@ function CertificateFrame() {
 
   return (
     <svg className="certificate-frame" viewBox="0 0 297 210" aria-hidden>
-      <rect x="5.5" y="5.5" width="286" height="199" fill="none" stroke="currentColor" strokeWidth="2.2" />
-      <rect x="9.5" y="9.5" width="278" height="191" fill="none" stroke="currentColor" strokeWidth="0.45" />
-      <rect x="13" y="13" width="271" height="184" fill="none" stroke="currentColor" strokeWidth="0.7" />
+      <rect
+        x="5.5"
+        y="5.5"
+        width="286"
+        height="199"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+      />
+      <rect
+        x="9.5"
+        y="9.5"
+        width="278"
+        height="191"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="0.45"
+      />
+      <rect
+        x="13"
+        y="13"
+        width="271"
+        height="184"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="0.7"
+      />
       {corners.map((transform) => (
-        <g key={transform} transform={transform} fill="currentColor" stroke="currentColor" strokeLinejoin="round">
+        <g
+          key={transform}
+          transform={transform}
+          fill="currentColor"
+          stroke="currentColor"
+          strokeLinejoin="round"
+        >
           <path d="M2 24C2 10 10 2 24 2" fill="none" strokeWidth="1.15" />
           <path d="M6 28C6 14 14 6 28 6" fill="none" strokeWidth="0.4" />
-          <path d="M18 3c1.4 4.2.4 7.4-2 9.6 3.2-.4 6.2.2 8.8 2.4C21.2 12.6 19 8.8 18 3z" stroke="none" />
-          <path d="M3 18c4.2 1.4 7.4.4 9.6-2 .4 3.2-.2 6.2-2.4 8.8C12.6 21.2 8.8 19 3 18z" stroke="none" />
-          <path d="M11 11c2.2 1.2 3.6 3 4.2 5.2-2.2-.6-4-.6-5.2.6 1.2-2.2 1.2-4 1-5.8z" stroke="none" />
+          <path
+            d="M18 3c1.4 4.2.4 7.4-2 9.6 3.2-.4 6.2.2 8.8 2.4C21.2 12.6 19 8.8 18 3z"
+            stroke="none"
+          />
+          <path
+            d="M3 18c4.2 1.4 7.4.4 9.6-2 .4 3.2-.2 6.2-2.4 8.8C12.6 21.2 8.8 19 3 18z"
+            stroke="none"
+          />
+          <path
+            d="M11 11c2.2 1.2 3.6 3 4.2 5.2-2.2-.6-4-.6-5.2.6 1.2-2.2 1.2-4 1-5.8z"
+            stroke="none"
+          />
           <circle cx="16.5" cy="16.5" r="0.85" stroke="none" />
         </g>
       ))}
@@ -108,14 +148,19 @@ function CertificateSeal({ year }: { year: string }) {
 export default function CertificatePage({ certificateKey }: { certificateKey: string }) {
   const [data, setData] = useState<CertificateData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
-    void fetch(`/api/user/certificates/${encodeURIComponent(certificateKey)}`, { signal: controller.signal })
+    void fetch(`/api/user/certificates/${encodeURIComponent(certificateKey)}`, {
+      signal: controller.signal,
+    })
       .then(async (response) => {
         const body = await response.json().catch(() => ({}));
         if (!response.ok) {
-          throw new Error(typeof body.error === 'string' ? body.error : 'Could not load this certificate.');
+          throw new Error(
+            typeof body.error === 'string' ? body.error : 'Could not load this certificate.'
+          );
         }
         setData(body as CertificateData);
       })
@@ -129,47 +174,35 @@ export default function CertificatePage({ certificateKey }: { certificateKey: st
   const earnedOn = certificateDate(data?.earnedAt ?? null);
   const remaining = data?.chapters.filter((chapter) => !chapter.completed).length ?? 0;
 
-  const printButton = data?.earned ? (
-    <button
-      type="button"
-      onClick={() => window.print()}
-      className={`${buttonVariants({ size: 'sm', variant: 'primary' })} w-fit`}
-    >
-      <HugeiconsIcon icon={PrinterIcon} size={16} strokeWidth={1.75} />
-      Print certificate
-    </button>
-  ) : null;
+  const colors = data ? badgeGradient(data.badge, data.title) : null;
+  const doneChapters = data?.chapters.filter((chapter) => chapter.completed) ?? [];
+
+  const copyId = () => {
+    if (!data?.certificateKey) return;
+    void navigator.clipboard?.writeText(data.certificateKey).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    });
+  };
 
   return (
     <UserPageShell wide="75">
-      <div className="certificate-print-hide flex flex-col gap-6">
-        <Link
-          href="/profile/certificates"
-          className="flex w-fit items-center gap-1 text-sm text-muted transition-opacity hover:opacity-60"
-        >
-          <HugeiconsIcon icon={ArrowLeft01Icon} size={18} strokeWidth={1.5} />
-          Certificates
-        </Link>
-        <PageHeader
-          title={data?.title ?? 'Certificate'}
-          subtitle={
-            data?.earned
-              ? `Awarded to ${data.holderName}${earnedOn ? ` on ${earnedOn.label}` : ''}.`
-              : 'A record of a finished module.'
-          }
-          actions={printButton}
-        />
-        {data?.earned ? (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
-            <span>{data.certificateKey}</span>
-            <Link href={`/modules/${data.slug}`} className="text-brand hover:opacity-70">
-              Open module
-            </Link>
-          </div>
-        ) : null}
-      </div>
+      <Link
+        href="/profile/certificates"
+        className="certificate-print-hide flex w-fit items-center gap-1 text-sm text-muted transition-opacity hover:opacity-60"
+      >
+        <HugeiconsIcon icon={ArrowLeft01Icon} size={18} strokeWidth={1.5} />
+        Certificates
+      </Link>
 
       {error ? <Typography type="body-sm">{error}</Typography> : null}
+
+      {!data && !error ? (
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_19rem]">
+          <div className="aspect-[297/210] animate-pulse rounded-2xl bg-default/30" />
+          <div className="h-80 animate-pulse rounded-2xl bg-default/30" />
+        </div>
+      ) : null}
 
       {data && !data.earned ? (
         <AppCard className="flex flex-col items-start gap-3 p-5">
@@ -181,53 +214,150 @@ export default function CertificatePage({ certificateKey }: { certificateKey: st
               ? `${remaining} ${remaining === 1 ? 'chapter' : 'chapters'} still to complete in ${data.title}.`
               : `This certificate is ready after every chapter in ${data.title} is complete.`}
           </Typography>
-          <Link href={`/modules/${data.slug}`} className={`${buttonVariants({ size: 'sm', variant: 'outline' })} w-fit`}>
+          <Link
+            href={`/modules/${data.slug}`}
+            className={`${buttonVariants({ size: 'sm', variant: 'outline' })} w-fit`}
+          >
             Open module
           </Link>
         </AppCard>
       ) : null}
 
       {data?.earned ? (
-        <article className="certificate-sheet">
-          <CertificateFrame />
-          <div className="certificate-body">
-            <div className="certificate-intro">
-              <p className="certificate-kicker">QHRT</p>
-              <h1 className="certificate-heading">Certificate of completion</h1>
-              <svg className="certificate-divider" viewBox="0 0 220 16" aria-hidden>
-                <path d="M4 8h78" />
-                <path d="M138 8h78" />
-                <path d="M82 8c8-7 14-7 22 0" />
-                <path d="M116 8c8-7 14-7 22 0" />
-                <path d="M110 3.2l4 4.8 4-4.8-4-4.4z" fill="currentColor" />
-                <path d="M96 8c3 2.6 5 2.6 8 0" />
-                <path d="M116 8c3 2.6 5 2.6 8 0" />
-              </svg>
-            </div>
-            <div className="certificate-copy">
-              <p>This is to certify that</p>
-              <p className="certificate-name">{data.holderName}</p>
-              <p>
-                completed the <strong>{data.title}</strong> module.
-              </p>
-              <p>A self-paced educational wellness program.</p>
-              {data.chapters.length > 0 ? (
-                <p className="certificate-chapters">{data.chapters.map((chapter) => chapter.title).join('  ·  ')}</p>
-              ) : null}
-            </div>
-            <div className="certificate-foot">
-              <div className="certificate-meta certificate-meta-start">
-                <p className="certificate-meta-label">Certificate ID</p>
-                <p>{data.certificateKey ?? ''}</p>
+        <div className="certificate-layout grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_19rem]">
+          <div
+            className="certificate-stage rounded-2xl bg-default/25 p-5 sm:p-8 lg:p-10"
+            style={
+              colors
+                ? {
+                    backgroundImage: `radial-gradient(120% 90% at 50% 0%, ${colors.from}26 0%, ${colors.to}12 45%, transparent 80%)`,
+                  }
+                : undefined
+            }
+          >
+            <article className="certificate-sheet">
+              <CertificateFrame />
+              <div className="certificate-body">
+                <div className="certificate-intro">
+                  <p className="certificate-kicker">QHRT</p>
+                  <h1 className="certificate-heading">Certificate of completion</h1>
+                  <svg className="certificate-divider" viewBox="0 0 220 16" aria-hidden>
+                    <path d="M4 8h78" />
+                    <path d="M138 8h78" />
+                    <path d="M82 8c8-7 14-7 22 0" />
+                    <path d="M116 8c8-7 14-7 22 0" />
+                    <path d="M110 3.2l4 4.8 4-4.8-4-4.4z" fill="currentColor" />
+                    <path d="M96 8c3 2.6 5 2.6 8 0" />
+                    <path d="M116 8c3 2.6 5 2.6 8 0" />
+                  </svg>
+                </div>
+                <div className="certificate-copy">
+                  <p>This is to certify that</p>
+                  <p className="certificate-name">{data.holderName}</p>
+                  <p>
+                    completed the <strong>{data.title}</strong> module.
+                  </p>
+                  <p>A self-paced educational wellness program.</p>
+                </div>
+                <div className="certificate-foot">
+                  <div className="certificate-meta certificate-meta-start">
+                    <p className="certificate-meta-label">Certificate ID</p>
+                    <p>{data.certificateKey ?? ''}</p>
+                  </div>
+                  <CertificateSeal year={earnedOn?.year ?? ''} />
+                  <div className="certificate-meta certificate-meta-end">
+                    <p className="certificate-meta-label">Awarded on</p>
+                    <p>{earnedOn?.label ?? 'Module complete'}</p>
+                  </div>
+                </div>
               </div>
-              <CertificateSeal year={earnedOn?.year ?? ''} />
-              <div className="certificate-meta certificate-meta-end">
-                <p className="certificate-meta-label">Awarded on</p>
-                <p>{earnedOn?.label ?? 'Module complete'}</p>
-              </div>
-            </div>
+            </article>
           </div>
-        </article>
+
+          <aside className="certificate-print-hide flex flex-col gap-6 lg:sticky lg:top-24">
+            <div className="flex items-center gap-4">
+              <BadgeMedallion
+                title={data.title}
+                badge={data.badge}
+                className="size-20"
+                iconSize={30}
+              />
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <Typography type="h5" weight="normal" className="leading-6">
+                  {data.title}
+                </Typography>
+                <span className="text-xs text-muted">Certificate of completion</span>
+              </div>
+            </div>
+
+            <dl className="flex flex-col divide-y divide-border/60 rounded-2xl bg-default/25 text-sm">
+              <div className="flex items-center justify-between gap-3 px-4 py-3">
+                <dt className="text-muted">Awarded to</dt>
+                <dd className="truncate text-right">{data.holderName}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-3 px-4 py-3">
+                <dt className="text-muted">Awarded on</dt>
+                <dd className="text-right">{earnedOn?.label ?? 'Module complete'}</dd>
+              </div>
+              {data.certificateKey ? (
+                <div className="flex items-center justify-between gap-3 px-4 py-3">
+                  <dt className="text-muted">Certificate ID</dt>
+                  <dd className="flex items-center gap-1.5">
+                    <span className="font-mono text-xs tracking-wide">{data.certificateKey}</span>
+                    <button
+                      type="button"
+                      onClick={copyId}
+                      aria-label="Copy certificate ID"
+                      className="grid size-7 place-items-center rounded-full text-muted transition-colors hover:bg-default/40 hover:text-foreground"
+                    >
+                      <HugeiconsIcon
+                        icon={copied ? Tick02Icon : Copy01Icon}
+                        size={14}
+                        strokeWidth={1.75}
+                      />
+                    </button>
+                  </dd>
+                </div>
+              ) : null}
+            </dl>
+
+            {doneChapters.length > 0 ? (
+              <div className="flex flex-col gap-3">
+                <span className="text-xs font-medium uppercase tracking-wider text-muted">
+                  {doneChapters.length} {doneChapters.length === 1 ? 'chapter' : 'chapters'}{' '}
+                  completed
+                </span>
+                <ul className="flex flex-col gap-2">
+                  {doneChapters.map((chapter) => (
+                    <li key={chapter.position} className="flex items-start gap-2.5 text-sm">
+                      <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-brand/10 text-brand">
+                        <HugeiconsIcon icon={Tick02Icon} size={12} strokeWidth={2} />
+                      </span>
+                      <span className="min-w-0 leading-6">{chapter.title}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className={`${buttonVariants({ size: 'md', variant: 'primary' })} w-full rounded-full`}
+              >
+                <HugeiconsIcon icon={PrinterIcon} size={16} strokeWidth={1.75} />
+                Print or save as PDF
+              </button>
+              <Link
+                href={`/modules/${data.slug}`}
+                className={`${buttonVariants({ size: 'md', variant: 'outline' })} w-full rounded-full`}
+              >
+                Revisit module
+              </Link>
+            </div>
+          </aside>
+        </div>
       ) : null}
     </UserPageShell>
   );
