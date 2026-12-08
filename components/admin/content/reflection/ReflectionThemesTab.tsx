@@ -1,7 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { Button, Typography } from '@heroui/react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Table, Typography } from '@heroui/react';
+import { AdminNotice } from '@/components/admin/AdminNotice';
+import { CatalogBar, CatalogTitle, ContentDirectory } from '../shared/ContentDirectory';
+import { SearchBox } from '../shared/SearchBox';
+import { Toggle } from '../shared/Toggle';
+import { TableRowActions } from '../shared/TableRowActions';
+import { PlusIcon, primaryButtonClass } from '../assessments/fields';
 
 type Clarifier = {
   id: string;
@@ -12,6 +19,17 @@ type Clarifier = {
   enabled: boolean;
   locale: string;
 };
+
+const LANGUAGE_NAMES: Record<string, string> = {
+  en: 'English',
+  fr: 'French',
+  hi: 'Hindi',
+  tl: 'Tagalog',
+};
+
+function languageName(code: string) {
+  return LANGUAGE_NAMES[code] ?? code;
+}
 
 type Theme = {
   id: string;
@@ -28,13 +46,13 @@ export function ReflectionThemesTab({
 }: {
   showToast: (message: string, type: 'success' | 'error') => void;
 }) {
-  const [locale, setLocale] = useState('en');
-  const [localeDraft, setLocaleDraft] = useState('en');
   const [themes, setThemes] = useState<Theme[]>([]);
   const [message, setMessage] = useState('');
+  const [search, setSearch] = useState('');
+  const router = useRouter();
 
-  const load = useCallback(async (nextLocale: string) => {
-    const response = await fetch(`/api/admin/reflection-themes?locale=${encodeURIComponent(nextLocale)}`, {
+  const load = useCallback(async () => {
+    const response = await fetch('/api/admin/reflection-themes', {
       credentials: 'same-origin',
     });
     const body = (await response.json()) as { themes?: Theme[]; error?: string };
@@ -48,168 +66,146 @@ export function ReflectionThemesTab({
   }, []);
 
   useEffect(() => {
-    void load(locale);
-  }, [load, locale]);
+    void load();
+  }, [load]);
 
-  const save = async (payload: Record<string, unknown>) => {
+  const openTheme = (theme: Theme) => {
+    router.push(`/content/reflection-themes/${theme.id}?locale=${encodeURIComponent(theme.locale)}`);
+  };
+
+  const save = async (payload: Record<string, unknown>, openAfter = false) => {
     const response = await fetch('/api/admin/reflection-themes', {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    const body = (await response.json()) as { error?: string };
+    const body = (await response.json()) as { error?: string; theme?: { id: string; locale: string } };
     if (!response.ok) {
       showToast(body.error || 'That change could not be saved.', 'error');
       return;
     }
     showToast('Saved.', 'success');
-    await load(locale);
+    if (openAfter && body.theme?.id) {
+      router.push(`/content/reflection-themes/${body.theme.id}?locale=${encodeURIComponent(body.theme.locale || 'en')}`);
+      return;
+    }
+    await load();
   };
 
+  const rows = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    if (!term) return themes;
+    return themes.filter(
+      (theme) =>
+        theme.label.toLowerCase().includes(term) ||
+        theme.themeKey.toLowerCase().includes(term) ||
+        theme.locale.toLowerCase().includes(term)
+    );
+  }, [themes, search]);
+
   return (
-    <div className="flex flex-col gap-8">
-      <div className="flex flex-col gap-2">
-        <Typography type="h2" weight="normal">
-          Sleep reflection themes
-        </Typography>
-        <Typography type="body-sm" color="muted">
-          Add, edit, reorder, enable, or disable themes and their clarifying statements. A new locale is a separate copy, so an edit does not change sessions already stored.
-        </Typography>
-      </div>
-      <label className="flex w-32 flex-col gap-2 text-sm">
-        Locale
-        <input
-          className="rounded-md border border-foreground/15 bg-transparent px-3 py-2"
-          value={localeDraft}
-          onChange={(event) => setLocaleDraft(event.target.value.trim())}
-          onBlur={() => setLocale(localeDraft || 'en')}
-        />
-      </label>
-      {message ? <Typography type="body-sm" color="muted">{message}</Typography> : null}
-      <Button
-        variant="primary"
-        onPress={() =>
-          void save({
-            kind: 'theme',
-            themeKey: `NEW_THEME_${themes.length + 1}`,
-            label: 'New theme',
-            locale,
-            displayOrder: themes.length + 1,
-            enabled: false,
-          })
-        }
-      >
-        Add theme
-      </Button>
-      {themes.map((theme) => (
-        <div key={theme.id} className="flex flex-col gap-3 rounded-lg border border-foreground/10 p-4">
-        <form
-          className="flex flex-col gap-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const form = new FormData(event.currentTarget);
-            void save({
+    <div className="flex flex-col gap-4">
+      <AdminNotice
+        id="themes-lines"
+        title="A theme is what the reflection is about"
+        detail="The lines under a theme are what people read before they speak."
+        actionLabel="Add theme"
+        onAction={() =>
+          void save(
+            {
               kind: 'theme',
-              id: theme.id,
-              themeKey: String(form.get('themeKey') ?? ''),
-              label: String(form.get('label') ?? ''),
-              locale: String(form.get('locale') ?? locale),
-              displayOrder: Number(form.get('displayOrder')),
-              enabled: form.get('enabled') === 'on',
-            });
-          }}
-        >
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="flex flex-col gap-1 text-sm">
-              Key
-              <input name="themeKey" defaultValue={theme.themeKey} className="rounded-md border border-foreground/15 bg-transparent px-3 py-2" />
-            </label>
-            <label className="flex flex-col gap-1 text-sm">
-              Label
-              <input name="label" defaultValue={theme.label} className="rounded-md border border-foreground/15 bg-transparent px-3 py-2" />
-            </label>
-            <label className="flex flex-col gap-1 text-sm">
-              Locale
-              <input name="locale" defaultValue={theme.locale} className="rounded-md border border-foreground/15 bg-transparent px-3 py-2" />
-            </label>
-            <label className="flex flex-col gap-1 text-sm">
-              Order
-              <input name="displayOrder" type="number" defaultValue={theme.displayOrder} className="rounded-md border border-foreground/15 bg-transparent px-3 py-2" />
-            </label>
-          </div>
-          <label className="flex items-center gap-2 text-sm">
-            <input name="enabled" type="checkbox" defaultChecked={theme.enabled} />
-            Enabled
-          </label>
-          <Button type="submit" variant="ghost">
-            Save theme
-          </Button>
-        </form>
-          <div className="flex flex-col gap-3">
-            {theme.clarifiers.map((clarifier) => (
-              <form
-                key={clarifier.id}
-                className="flex flex-col gap-2 border-t border-foreground/10 pt-3"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  const form = new FormData(event.currentTarget);
-                  void save({
-                    kind: 'clarifier',
-                    id: clarifier.id,
-                    themeId: theme.id,
-                    clarifierKey: String(form.get('clarifierKey') ?? ''),
-                    body: String(form.get('body') ?? ''),
-                    locale: String(form.get('locale') ?? theme.locale),
-                    displayOrder: Number(form.get('displayOrder')),
-                    enabled: form.get('enabled') === 'on',
-                    allowsCustom: form.get('allowsCustom') === 'on',
-                  });
-                }}
-              >
-                <label className="flex flex-col gap-1 text-sm">
-                  Statement
-                  <textarea name="body" defaultValue={clarifier.body} className="min-h-16 rounded-md border border-foreground/15 bg-transparent px-3 py-2" />
-                </label>
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <input name="clarifierKey" defaultValue={clarifier.clarifierKey} className="rounded-md border border-foreground/15 bg-transparent px-3 py-2 text-sm" />
-                  <input name="locale" defaultValue={clarifier.locale} className="rounded-md border border-foreground/15 bg-transparent px-3 py-2 text-sm" />
-                  <input name="displayOrder" type="number" defaultValue={clarifier.displayOrder} className="rounded-md border border-foreground/15 bg-transparent px-3 py-2 text-sm" />
-                </div>
-                <label className="flex items-center gap-2 text-sm">
-                  <input name="enabled" type="checkbox" defaultChecked={clarifier.enabled} />
-                  Enabled
-                </label>
-                <label className="flex items-center gap-2 text-sm">
-                  <input name="allowsCustom" type="checkbox" defaultChecked={clarifier.allowsCustom} />
-                  Participant writes their own statement
-                </label>
-                <Button type="submit" variant="ghost">
-                  Save statement
-                </Button>
-              </form>
-            ))}
-            <Button
-              variant="ghost"
-              onPress={() =>
-                void save({
-                  kind: 'clarifier',
-                  themeId: theme.id,
-                  clarifierKey: `STATEMENT_${theme.clarifiers.length + 1}`,
-                  body: 'New clarifying statement',
-                  locale: theme.locale,
-                  displayOrder: theme.clarifiers.length + 1,
-                  enabled: true,
-                  allowsCustom: false,
-                })
+              themeKey: `NEW_THEME_${themes.length + 1}`,
+              label: 'New theme',
+              locale: 'en',
+              displayOrder: themes.length + 1,
+              enabled: false,
+            },
+            true
+          )
+        }
+      />
+      <CatalogBar
+        search={<SearchBox placeholder="Search themes" onSearch={setSearch} />}
+        action={
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              className={`${primaryButtonClass} inline-flex shrink-0 items-center gap-2 whitespace-nowrap`}
+              onClick={() =>
+                void save(
+                  {
+                    kind: 'theme',
+                    themeKey: `NEW_THEME_${themes.length + 1}`,
+                    label: 'New theme',
+                    locale: 'en',
+                    displayOrder: themes.length + 1,
+                    enabled: false,
+                  },
+                  true
+                )
               }
             >
-              Add statement
-            </Button>
+              <PlusIcon />
+              Add theme
+            </button>
           </div>
-        </div>
-      ))}
+        }
+      />
+      {message ? <Typography type="body-sm" color="muted">{message}</Typography> : null}
+      <ContentDirectory>
+        <Table variant="secondary">
+          <Table.ScrollContainer>
+            <Table.Content aria-label="Reflection themes">
+              <Table.Header>
+                <Table.Column isRowHeader>Theme</Table.Column>
+                <Table.Column>Short name</Table.Column>
+                <Table.Column>Language</Table.Column>
+                <Table.Column>Lines</Table.Column>
+                <Table.Column>Status</Table.Column>
+                <Table.Column>Actions</Table.Column>
+              </Table.Header>
+              <Table.Body renderEmptyState={() => 'No themes yet.'}>
+                {rows.map((theme) => (
+                  <Table.Row key={theme.id} id={theme.id}>
+                    <Table.Cell>
+                      <CatalogTitle title={theme.label} onOpen={() => openTheme(theme)} />
+                    </Table.Cell>
+                    <Table.Cell>{theme.themeKey}</Table.Cell>
+                    <Table.Cell>{languageName(theme.locale)}</Table.Cell>
+                    <Table.Cell>
+                      {theme.clarifiers.length === 1 ? '1 line' : `${theme.clarifiers.length} lines`}
+                    </Table.Cell>
+                    <Table.Cell>
+                      <div className="flex items-center gap-3">
+                      <span className="text-sm">{theme.enabled ? 'Published' : 'Draft'}</span>
+                      <Toggle
+                        label={theme.enabled ? `Unpublish ${theme.label}` : `Publish ${theme.label}`}
+                        checked={theme.enabled}
+                        onChange={() =>
+                          void save({
+                            kind: 'theme',
+                            id: theme.id,
+                            themeKey: theme.themeKey,
+                            label: theme.label,
+                            locale: theme.locale,
+                            displayOrder: theme.displayOrder,
+                            enabled: !theme.enabled,
+                          })
+                        }
+                      />
+                      </div>
+                    </Table.Cell>
+                    <Table.Cell>
+                      <TableRowActions name={theme.label} onEdit={() => openTheme(theme)} />
+                    </Table.Cell>
+                  </Table.Row>
+                ))}
+              </Table.Body>
+            </Table.Content>
+          </Table.ScrollContainer>
+        </Table>
+      </ContentDirectory>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { supabaseServer } from '@/lib/supabaseClient';
 import { requireAdmin } from '@/lib/adminAuth';
+import { logAdminAction, readAdmin, requireOwner } from '@/lib/adminAccess';
 import { apiError, missingRelation, schemaMissingResponse } from '@/lib/apiError';
 
 const TAG = '[api/admin/workbooks]';
@@ -51,8 +52,8 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const authCheck = await requireAdmin(request);
-  if (authCheck) return authCheck;
+  const actor = await readAdmin(request);
+  if (actor instanceof NextResponse) return actor;
 
   try {
     const body = (await request.json()) as Record<string, unknown>;
@@ -73,6 +74,7 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (error) return apiError(error, `${TAG} POST`);
+    await logAdminAction(actor.id, 'workbook.create', `Added the workbook ${title}.`);
     return NextResponse.json({ success: true, workbook: data }, { status: 201 });
   } catch (err) {
     return apiError(err, `${TAG} POST`);
@@ -80,8 +82,8 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  const authCheck = await requireAdmin(request);
-  if (authCheck) return authCheck;
+  const actor = await readAdmin(request);
+  if (actor instanceof NextResponse) return actor;
 
   try {
     const body = (await request.json()) as Record<string, unknown>;
@@ -106,6 +108,7 @@ export async function PATCH(request: NextRequest) {
       .single();
 
     if (error) return apiError(error, `${TAG} PATCH`);
+    await logAdminAction(actor.id, 'workbook.update', `Updated the workbook ${data.title}.`);
     return NextResponse.json({ success: true, workbook: data });
   } catch (err) {
     return apiError(err, `${TAG} PATCH`);
@@ -113,8 +116,8 @@ export async function PATCH(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const authCheck = await requireAdmin(request);
-  if (authCheck) return authCheck;
+  const actor = await requireOwner(request);
+  if (actor instanceof NextResponse) return actor;
 
   try {
     const { id } = (await request.json()) as { id?: string };
@@ -135,6 +138,7 @@ export async function DELETE(request: NextRequest) {
 
     const { error } = await supabaseServer.from('workbooks').delete().eq('id', id);
     if (error) return apiError(error, `${TAG} DELETE`);
+    await logAdminAction(actor.id, 'workbook.delete', 'Deleted a workbook.');
     return NextResponse.json({ success: true });
   } catch (err) {
     return apiError(err, `${TAG} DELETE`);

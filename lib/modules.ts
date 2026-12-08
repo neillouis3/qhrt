@@ -1,8 +1,8 @@
 import { supabaseServer } from '@/lib/supabaseClient';
-import { missingRelation } from '@/lib/apiError';
+import { missingColumn, missingRelation } from '@/lib/apiError';
 import { loadAchievementBadgeRows } from '@/lib/moduleBadgeStore';
 import { badgeForModule, type ModuleBadge } from '@/lib/moduleBadges';
-import { parseSlideBlocks, type SlideBlock } from '@/lib/slides';
+import { blocksFromLegacy, parseSlideBlocks, type SlideBlock } from '@/lib/slides';
 
 export type LessonKind = 'guide' | 'assessment' | 'presentation';
 
@@ -35,8 +35,35 @@ export interface ModuleLesson {
   steps: GuideStep[];
   minutes: number;
   isActive: boolean;
+  /** Future time means scheduled. Null or past means live once active. */
+  publishAt: string | null;
+  /** Unpublished edits to a live chapter. Only admin loads include it. */
+  draft: LessonDraftCopy | null;
+  /** Last write on the lesson row. Null when the list did not select it. */
+  updatedAt: string | null;
   href: string;
   completedAt: string | null;
+}
+
+export interface LessonDraftCopy {
+  title: string;
+  description: string | null;
+  kind: LessonKind;
+  steps: GuideStep[];
+  savedAt: string | null;
+  publishAt: string | null;
+}
+
+export type PublishState = 'draft' | 'scheduled' | 'live';
+
+export function publishState(item: { isActive: boolean; publishAt: string | null }, now = Date.now()): PublishState {
+  if (!item.isActive) return 'draft';
+  if (item.publishAt && Date.parse(item.publishAt) > now) return 'scheduled';
+  return 'live';
+}
+
+function liveForMembers(isActive: boolean, publishAt: string | null | undefined, now: number): boolean {
+  return isActive && (!publishAt || Date.parse(publishAt) <= now);
 }
 
 export interface LearningModule {
@@ -46,12 +73,16 @@ export interface LearningModule {
   description: string | null;
   displayOrder: number;
   isActive: boolean;
+  publishAt: string | null;
+  updatedAt: string | null;
   lessons: ModuleLesson[];
   badge: ModuleBadge;
   access?: 'open' | 'locked';
   certificateKey?: string | null;
   /** Every time the member finished the module, newest first. */
   completions?: string[];
+  /** Playable on /listen. Only admin loads include it. */
+  podcastEnabled?: boolean;
 }
 
 interface LessonRow {
@@ -64,6 +95,11 @@ interface LessonRow {
   assessment_id: string | null;
   steps: unknown;
   is_active: boolean;
+  updated_at?: string | null;
+  publish_at?: string | null;
+  draft?: unknown;
+  draft_saved_at?: string | null;
+  draft_publish_at?: string | null;
   assessments?:
     | { slug?: string; title?: string; questions?: unknown }
     | { slug?: string; title?: string; questions?: unknown }[]
@@ -77,6 +113,8 @@ interface ModuleRow {
   description: string | null;
   display_order: number;
   is_active: boolean;
+  updated_at?: string | null;
+  publish_at?: string | null;
   module_lessons?: LessonRow[] | null;
 }
 
@@ -136,7 +174,15 @@ export function parseGuideSteps(raw: unknown): GuideStep[] {
       ? record.points.filter((line): line is string => typeof line === 'string' && line.trim() !== '').map((line) => line.trim())
       : [];
     const domain = typeof record.domain === 'string' ? record.domain.trim() : '';
-    const blocks = parseSlideBlocks(record.blocks);
+    const storedBlocks = parseSlideBlocks(record.blocks);
+    const hasCopy = paragraphs.length > 0 || points.length > 0;
+    const namedTitle = title.length > 0 && !/^Slide \d+$/.test(title);
+    const blocks =
+      storedBlocks.length > 0
+        ? storedBlocks
+        : hasCopy || namedTitle
+          ? blocksFromLegacy(title, paragraphs, points)
+          : [];
     const background = typeof record.background === 'string' && record.background.trim() ? record.background.trim() : null;
     const fallbackTitle =
       title || blocks.find((block) => block.type === 'text' && block.text.trim())?.text.trim() || '';
@@ -191,6 +237,14 @@ export function isReflectionLesson(steps: GuideStep[]): boolean {
   return steps.some((step) => step.key.startsWith('reflection-'));
 }
 
+/** Chapter type as admins see it. Reflection chapters are stored as presentations but edited on their own. */
+export function chapterTypeLabel(lesson: { kind: LessonKind; steps: GuideStep[] }): string {
+  if (lesson.kind === 'assessment') return lessonKindLabel(lesson.kind);
+  if (isReflectionLesson(lesson.steps)) return 'QHRT reflection';
+  if (looksLikePresentation(lesson.steps)) return 'Presentation';
+  return lessonKindLabel(lesson.kind);
+}
+
 export function reflectionDomainFromSteps(steps: GuideStep[]): string {
   const domain = steps.find((step) => step.domain)?.domain?.trim() ?? '';
   return /^[A-Z0-9_]+$/.test(domain) ? domain : 'SLEEP';
@@ -206,7 +260,55 @@ export function lessonHref(moduleSlug: string, lesson: { position: number; kind:
   return `/modules/${moduleSlug}/${lesson.position}`;
 }
 
-function lessonFromRow(moduleSlug: string, row: LessonRow): ModuleLesson {
+function draftFromRow(row: LessonRow): LessonDraftCopy | null {
+  if (!row.draft || typeof row.draft !== 'object' || parseLessonKind(row.kind) === 'assessment') return null;
+  const record = row.draft as Record<string, unknown>;
+  const title = typeof record.title === 'string' ? record.title.trim() : '';
+  const steps = parseGuideSteps(record.steps);
+  if (!title || steps.length === 0) return null;
+  const kind = parseLessonKind(record.kind);
+  return {
+    title,
+    description: typeof record.description === 'string' && record.description.trim() ? record.description.trim() : null,
+    kind: kind === 'assessment' ? 'guide' : kind,
+    steps,
+    savedAt: row.draft_saved_at ?? null,
+    publishAt: row.draft_publish_at ?? null,
+  };
+}
+
+/** Publishes a scheduled draft the first time anyone reads it after its time. */
+function promoteDueDraft(row: LessonRow, draft: LessonDraftCopy): void {
+  void supabaseServer
+    .from('module_lessons')
+    .update({
+      title: draft.title,
+      description: draft.description,
+      kind: draft.kind,
+      steps: draft.steps,
+      draft: null,
+      draft_saved_at: null,
+      draft_publish_at: null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', row.id)
+    .eq('draft_publish_at', draft.publishAt)
+    .then(({ error }) => {
+      if (error) console.error('[modules] publish scheduled draft', error.message);
+    });
+}
+
+type LoadView = 'member' | 'admin' | 'preview';
+
+function lessonFromRow(moduleSlug: string, source: LessonRow, view: LoadView, now: number): ModuleLesson {
+  const draft = draftFromRow(source);
+  const due = Boolean(draft?.publishAt && Date.parse(draft.publishAt) <= now);
+  if (draft && due && view === 'member') promoteDueDraft(source, draft);
+  const overlay = draft && (view === 'preview' || due);
+  const row: LessonRow = overlay
+    ? { ...source, title: draft.title, description: draft.description, kind: draft.kind, steps: draft.steps }
+    : source;
+
   const nested = row.assessments;
   const assessment = Array.isArray(nested) ? nested[0] : nested;
   const assessmentSlug = assessment?.slug || null;
@@ -236,15 +338,18 @@ function lessonFromRow(moduleSlug: string, row: LessonRow): ModuleLesson {
     steps,
     minutes: estimateLessonMinutes({ kind, steps, questionCount }),
     isActive: row.is_active,
+    publishAt: row.publish_at ?? null,
+    draft: view === 'member' || due ? null : draft,
+    updatedAt: typeof row.updated_at === 'string' ? row.updated_at : null,
     href: lessonHref(moduleSlug, lesson),
     completedAt: null,
   };
 }
 
-function moduleFromRow(row: ModuleRow, includeInactive: boolean): LearningModule {
+function moduleFromRow(row: ModuleRow, view: LoadView, now: number): LearningModule {
   const lessons = (row.module_lessons ?? [])
-    .filter((lesson) => includeInactive || lesson.is_active)
-    .map((lesson) => lessonFromRow(row.slug, lesson))
+    .filter((lesson) => view !== 'member' || liveForMembers(lesson.is_active, lesson.publish_at, now))
+    .map((lesson) => lessonFromRow(row.slug, lesson, view, now))
     .sort((a, b) => a.position - b.position);
   return {
     id: row.id,
@@ -253,6 +358,8 @@ function moduleFromRow(row: ModuleRow, includeInactive: boolean): LearningModule
     description: row.description,
     displayOrder: row.display_order,
     isActive: row.is_active,
+    publishAt: row.publish_at ?? null,
+    updatedAt: typeof row.updated_at === 'string' ? row.updated_at : null,
     lessons,
     badge: badgeForModule(row.slug, null),
   };
@@ -273,45 +380,67 @@ async function withAchievementBadges(modules: LearningModule[]): Promise<Learnin
 }
 
 const MODULE_SELECT =
-  'id, slug, title, description, display_order, is_active, module_lessons(id, module_id, position, title, description, kind, assessment_id, steps, is_active, assessments(slug, title, questions))';
+  'id, slug, title, description, display_order, is_active, updated_at, publish_at, module_lessons(id, module_id, position, title, description, kind, assessment_id, steps, is_active, updated_at, publish_at, draft, draft_saved_at, draft_publish_at, assessments(slug, title, questions))';
 
-export async function loadModules(options: { includeInactive?: boolean } = {}): Promise<
+/** Before 045 there is no publish_at or draft. Everything active is live. */
+const MODULE_SELECT_BEFORE_045 =
+  'id, slug, title, description, display_order, is_active, updated_at, module_lessons(id, module_id, position, title, description, kind, assessment_id, steps, is_active, updated_at, assessments(slug, title, questions))';
+
+type LoadOptions = {
+  /** Admin view: hidden and scheduled content, with drafts kept separate. */
+  includeInactive?: boolean;
+  /** Admin preview: hidden content with drafts shown in place of the live copy. */
+  preview?: boolean;
+};
+
+function loadView(options: LoadOptions): LoadView {
+  if (options.preview) return 'preview';
+  return options.includeInactive ? 'admin' : 'member';
+}
+
+async function selectModules(slug?: string) {
+  const run = (columns: string) => {
+    const query = supabaseServer.from('learning_modules').select(columns);
+    return slug ? query.eq('slug', slug) : query.order('display_order', { ascending: true });
+  };
+  const first = await run(MODULE_SELECT);
+  if (!first.error || !missingColumn(first.error)) return first;
+  return run(MODULE_SELECT_BEFORE_045);
+}
+
+export async function loadModules(options: LoadOptions = {}): Promise<
   { modules: LearningModule[] } | { missing: true }
 > {
-  const { data, error } = await supabaseServer
-    .from('learning_modules')
-    .select(MODULE_SELECT)
-    .order('display_order', { ascending: true });
+  const { data, error } = await selectModules();
 
   if (error) {
     if (missingRelation(error)) return { missing: true };
     throw error;
   }
 
-  const includeInactive = options.includeInactive === true;
-  const modules = ((data ?? []) as ModuleRow[])
-    .filter((row) => includeInactive || row.is_active)
-    .map((row) => moduleFromRow(row, includeInactive));
+  const view = loadView(options);
+  const now = Date.now();
+  const modules = ((data ?? []) as unknown as ModuleRow[])
+    .filter((row) => view !== 'member' || liveForMembers(row.is_active, row.publish_at, now))
+    .map((row) => moduleFromRow(row, view, now));
   return { modules: await withAchievementBadges(modules) };
 }
 
-export async function loadModule(slug: string, options: { includeInactive?: boolean } = {}): Promise<
+export async function loadModule(slug: string, options: LoadOptions = {}): Promise<
   { module: LearningModule | null } | { missing: true }
 > {
-  const { data, error } = await supabaseServer
-    .from('learning_modules')
-    .select(MODULE_SELECT)
-    .eq('slug', slug)
-    .maybeSingle();
+  const { data, error } = await selectModules(slug);
 
   if (error) {
     if (missingRelation(error)) return { missing: true };
     throw error;
   }
-  if (!data) return { module: null };
-  const row = data as ModuleRow;
-  if (!options.includeInactive && !row.is_active) return { module: null };
-  const [module] = await withAchievementBadges([moduleFromRow(row, options.includeInactive === true)]);
+  const row = ((data ?? []) as unknown as ModuleRow[])[0];
+  if (!row) return { module: null };
+  const view = loadView(options);
+  const now = Date.now();
+  if (view === 'member' && !liveForMembers(row.is_active, row.publish_at, now)) return { module: null };
+  const [module] = await withAchievementBadges([moduleFromRow(row, view, now)]);
   return { module: module ?? null };
 }
 

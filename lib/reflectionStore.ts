@@ -148,17 +148,17 @@ function mapSession(row: SessionRecord): SessionView {
 
 export async function listReflectionThemes(options: {
   domain?: string;
-  locale?: string;
+  locale?: string | null;
   includeDisabled?: boolean;
 }): Promise<{ themes: ThemeRow[] } | { missing: true }> {
   const domain = options.domain || REFLECTION_SOURCE_DOMAIN;
-  const locale = options.locale || 'en';
+  const locale = options.locale === null ? '' : options.locale || 'en';
   let themeQuery = supabaseServer
     .from('reflection_themes')
     .select('id, theme_key, domain, label, locale, display_order, enabled, content_version')
     .eq('domain', domain)
-    .eq('locale', locale)
     .order('display_order', { ascending: true });
+  if (locale) themeQuery = themeQuery.eq('locale', locale);
   if (!options.includeDisabled) themeQuery = themeQuery.eq('enabled', true);
   const { data: themes, error } = await themeQuery;
   if (error) {
@@ -256,8 +256,8 @@ export async function createReflectionSession(input: {
   } else if (theme.theme_key === 'OTHER') {
     if (!custom) return { error: 'Write the theme in your own words.', status: 400 };
     clarifierSnapshot = custom;
-  } else {
-    return { error: 'Choose a clarifying statement for this theme.', status: 400 };
+  } else if (custom) {
+    clarifierSnapshot = custom;
   }
 
   const { data, error } = await supabaseServer

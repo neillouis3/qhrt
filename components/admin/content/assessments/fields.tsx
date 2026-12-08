@@ -1,16 +1,16 @@
 import type { ReactNode } from 'react';
 
 export const inputClass =
-  'w-full px-3 py-2 text-sm rounded-lg border border-border bg-background focus:outline-none focus:ring-2 focus:ring-primary/50';
+  'w-full rounded-xl bg-default/40 px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted focus:ring-2 focus:ring-brand/30';
 
 export const primaryButtonClass =
-  'px-4 py-2 text-sm font-medium rounded-lg bg-primary text-white hover:bg-primary-dark transition-colors disabled:opacity-50';
+  'rounded-xl bg-primary px-4 py-2 text-sm text-white transition-opacity hover:opacity-90 disabled:opacity-50';
 
 export const secondaryButtonClass =
-  'px-4 py-2 text-sm font-medium rounded-lg border border-border text-muted hover:bg-muted/5 transition-colors disabled:opacity-50';
+  'rounded-xl bg-default/40 px-4 py-2 text-sm text-foreground transition-colors hover:bg-default/60 disabled:opacity-50';
 
 export const smallButtonClass =
-  'px-2.5 py-1 text-xs font-medium rounded-md border border-border text-muted hover:bg-muted/5 transition-colors disabled:opacity-40';
+  'rounded-lg bg-default/40 px-2.5 py-1 text-xs text-foreground transition-colors hover:bg-default/60 disabled:opacity-40';
 
 export function Field({
   label,

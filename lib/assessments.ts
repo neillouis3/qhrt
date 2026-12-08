@@ -437,9 +437,6 @@ export function validateAssessmentInput(
 
   const questions = normalizeQuestions(body.questions);
   const outcomes = normalizeOutcomes(body.outcomes);
-  if (questions.filter((q) => q.type === 'choice' || q.type === 'text').length === 0) {
-    errors.push('Add at least one question.');
-  }
 
   const seenKeys = new Map<string, AssessmentQuestion>();
   const categories = new Set<string>();
@@ -527,7 +524,7 @@ export function validateAssessmentInput(
     if (!q.stopIf) return;
     const label = q.type === 'info' ? `Info ${i + 1}` : `Question ${i + 1}`;
     if (!outcomes.some((o) => o.key === q.stopIf!.outcomeKey)) {
-      errors.push(`${label}: stop rule must point to an outcome on this assessment.`);
+      errors.push(`${label}: stop rule must point to an outcome on this questionnaire.`);
     }
   });
 
@@ -594,14 +591,11 @@ export function toDefinition(row: Record<string, unknown>): AssessmentDefinition
   };
 }
 
-export async function getActiveAssessmentBySlug(slug: string) {
+export async function getActiveAssessmentBySlug(slug: string, options?: { includeInactive?: boolean }) {
   if (slug === 'program-readiness') return { assessment: null, error: null };
-  const { data, error } = await supabaseServer
-    .from('assessments')
-    .select(ASSESSMENT_COLUMNS)
-    .eq('slug', slug)
-    .eq('is_active', true)
-    .maybeSingle();
+  let query = supabaseServer.from('assessments').select(ASSESSMENT_COLUMNS).eq('slug', slug);
+  if (!options?.includeInactive) query = query.eq('is_active', true);
+  const { data, error } = await query.maybeSingle();
   if (data?.kind === 'readiness') return { assessment: null, error: null };
   return { assessment: data ? toDefinition(data) : null, error };
 }

@@ -22,7 +22,7 @@ export async function POST(
   const { slug } = await params;
   const { assessment, error } = await getActiveAssessmentBySlug(slug);
   if (error) return apiError(error, '[api/assessments/submit] load');
-  if (!assessment) return NextResponse.json({ error: 'Assessment not found' }, { status: 404 });
+  if (!assessment) return NextResponse.json({ error: 'Questionnaire not found' }, { status: 404 });
 
   const body = (await request.json().catch(() => null)) as { answers?: unknown } | null;
   const { answers, errors } = validateAnswers(assessment.questions, body?.answers);

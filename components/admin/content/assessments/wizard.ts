@@ -1,4 +1,4 @@
-import type { AssessmentDefinition, AssessmentQuestion } from '@/lib/assessments';
+import type { AssessmentDefinition, AssessmentOutcome, AssessmentQuestion } from '@/lib/assessments';
 
 export type AssessmentDraft = Omit<AssessmentDefinition, 'id' | 'created_at' | 'updated_at'> & {
   id?: string;
@@ -12,8 +12,31 @@ export const WIZARD_STEPS: { key: WizardStep; label: string }[] = [
   { key: 'results', label: 'Results' },
 ];
 
-export function wizardHref(assessmentId: string, step: WizardStep): string {
-  return `/content/assessments/${assessmentId}/${step}`;
+export function wizardHref(assessmentId: string, step: WizardStep, moduleId?: string | null): string {
+  const path = `/content/assessments/${assessmentId}/${step}`;
+  const host = moduleId?.trim();
+  return host ? `${path}?module=${encodeURIComponent(host)}` : path;
+}
+
+const MODULE_DRAFT_KEY = 'qhrt-assessment-module:new';
+
+export function newQuestionnairePath(moduleId: string): string {
+  return `/content/assessments/new/details?module=${encodeURIComponent(moduleId)}`;
+}
+
+export function readWizardModule(): string {
+  if (typeof window === 'undefined') return '';
+  const fromQuery = new URLSearchParams(window.location.search).get('module')?.trim() ?? '';
+  if (fromQuery) {
+    sessionStorage.setItem(MODULE_DRAFT_KEY, fromQuery);
+    return fromQuery;
+  }
+  return sessionStorage.getItem(MODULE_DRAFT_KEY)?.trim() ?? '';
+}
+
+export function forgetWizardModule(): void {
+  if (typeof window === 'undefined') return;
+  sessionStorage.removeItem(MODULE_DRAFT_KEY);
 }
 
 export function emptyDraft(displayOrder: number): AssessmentDraft {
@@ -32,6 +55,18 @@ export function emptyDraft(displayOrder: number): AssessmentDraft {
     display_order: displayOrder,
     is_active: true,
   };
+}
+
+/** A question that was added and then left empty. It should not block saving the title. */
+export function isBlankQuestion(question: AssessmentQuestion): boolean {
+  if (question.text.trim()) return false;
+  if (question.type === 'practice') return !question.practiceId;
+  if (question.type !== 'choice') return true;
+  return !question.options.some((option) => option.label.trim() || option.value.trim());
+}
+
+export function isBlankOutcome(outcome: AssessmentOutcome): boolean {
+  return !outcome.label.trim() && !outcome.summary.trim() && outcome.workbookIds.length === 0;
 }
 
 export function emptyQuestion(key: string): AssessmentQuestion {

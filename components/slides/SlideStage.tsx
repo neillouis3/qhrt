@@ -1,13 +1,73 @@
 'use client';
 
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { SLIDE_FONTS, SLIDE_H, SLIDE_W, type SlideBlock } from '@/lib/slides';
+import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
+import {
+  SLIDE_FONTS,
+  SLIDE_H,
+  SLIDE_SUBTITLE_BOX,
+  SLIDE_TITLE_BOX,
+  SLIDE_W,
+  type SlideBlock,
+  type SlideSlot,
+} from '@/lib/slides';
 
 function fontFamily(id: string) {
   return SLIDE_FONTS.find((font) => font.id === id)?.family ?? 'inherit';
 }
 
-function BlockView({ block }: { block: SlideBlock }) {
+function SlotPrompt({
+  box,
+  label,
+  fontSize,
+  fontWeight = 400,
+  color,
+  onCommit,
+}: {
+  box: { x: number; y: number; w: number; h: number };
+  label: string;
+  fontSize: number;
+  fontWeight?: number;
+  color: string;
+  onCommit: (text: string) => void;
+}) {
+  return (
+    <textarea
+      aria-label={label}
+      placeholder={label}
+      defaultValue=""
+      className="absolute resize-none border border-[#dadce0] bg-transparent px-4 text-center outline-none placeholder:text-inherit"
+      style={{
+        left: box.x,
+        top: box.y,
+        width: box.w,
+        height: box.h,
+        fontSize,
+        fontWeight,
+        color,
+        backgroundColor: 'transparent',
+        colorScheme: 'light',
+        lineHeight: 1.2,
+      }}
+      onPointerDown={(event) => event.stopPropagation()}
+      onChange={(event) => {
+        const text = event.target.value;
+        if (text.trim()) onCommit(text);
+      }}
+    />
+  );
+}
+
+function BlockView({
+  block,
+  editing,
+  onText,
+  onMenu,
+}: {
+  block: SlideBlock;
+  editing?: boolean;
+  onText?: (text: string) => void;
+  onMenu?: (event: { clientX: number; clientY: number }) => void;
+}) {
   if (block.type === 'image' && block.src) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
@@ -48,19 +108,72 @@ function BlockView({ block }: { block: SlideBlock }) {
     );
   }
   return (
-    <div
-      className="h-full w-full overflow-hidden whitespace-pre-wrap"
+    <EditableText block={block} editing={Boolean(editing)} onText={onText} onMenu={onMenu} />
+  );
+}
+
+function EditableText({
+  block,
+  editing,
+  onText,
+  onMenu,
+}: {
+  block: SlideBlock;
+  editing: boolean;
+  onText?: (text: string) => void;
+  onMenu?: (event: { clientX: number; clientY: number }) => void;
+}) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (!editing || !node) return;
+    node.focus();
+    if (node.value === 'Click to add title' || node.value === 'Click to add subtitle') node.select();
+  }, [editing, block.id]);
+
+  if (!editing) {
+    return (
+      <div
+        className="grid h-full w-full place-items-center overflow-hidden whitespace-pre-wrap"
+        style={{
+          fontFamily: fontFamily(block.fontFamily),
+          fontSize: block.fontSize,
+          fontWeight: block.fontWeight,
+          color: block.color,
+          textAlign: block.align,
+          lineHeight: 1.2,
+        }}
+      >
+        {block.text}
+      </div>
+    );
+  }
+
+  return (
+    <textarea
+      ref={ref}
+      value={block.text}
+      aria-label={block.slot === 'subtitle' ? 'Subtitle' : block.slot === 'title' ? 'Title' : 'Text'}
+      className="h-full w-full resize-none overflow-hidden border-0 bg-transparent p-0 outline-none"
       style={{
         fontFamily: fontFamily(block.fontFamily),
         fontSize: block.fontSize,
         fontWeight: block.fontWeight,
         color: block.color,
         textAlign: block.align,
-        lineHeight: 1.45,
+        backgroundColor: 'transparent',
+        colorScheme: 'light',
+        lineHeight: 1.2,
       }}
-    >
-      {block.text}
-    </div>
+      onPointerDown={(event) => event.stopPropagation()}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        onMenu?.(event);
+      }}
+      onChange={(event) => onText?.(event.target.value)}
+    />
   );
 }
 
@@ -72,6 +185,11 @@ export default function SlideStage({
   onMove,
   onResize,
   onDropImage,
+  onText,
+  onPlaceSlot,
+  editingId,
+  onEdit,
+  onTextMenu,
   flush = false,
 }: {
   background?: string | null;
@@ -81,6 +199,11 @@ export default function SlideStage({
   onMove?: (id: string, x: number, y: number) => void;
   onResize?: (id: string, w: number, h: number) => void;
   onDropImage?: (file: File, x: number, y: number) => void;
+  onText?: (id: string, text: string) => void;
+  onPlaceSlot?: (slot: SlideSlot, text: string) => void;
+  editingId?: string | null;
+  onEdit?: (id: string) => void;
+  onTextMenu?: (id: string, x: number, y: number) => void;
   flush?: boolean;
 }) {
   const frameRef = useRef<HTMLDivElement>(null);
@@ -96,7 +219,7 @@ export default function SlideStage({
     originH: number;
   } | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const frame = frameRef.current;
     if (!frame) return;
     const measure = () => setScale(frame.clientWidth / SLIDE_W);
@@ -110,6 +233,7 @@ export default function SlideStage({
     const active = drag.current;
     if (!active || active.id !== id || !frameRef.current) return;
     const rect = frameRef.current.getBoundingClientRect();
+    if (Math.abs(event.clientX - active.startX) + Math.abs(event.clientY - active.startY) < 4) return;
     const dx = ((event.clientX - active.startX) / rect.width) * SLIDE_W;
     const dy = ((event.clientY - active.startY) / rect.height) * SLIDE_H;
     if (active.mode === 'move' && onMove) {
@@ -133,7 +257,7 @@ export default function SlideStage({
     <div
       ref={frameRef}
       className={`relative w-full overflow-hidden ${flush ? '' : 'rounded-lg border border-border shadow-sm'}`}
-      style={{ aspectRatio: '16 / 9', background: background || '#f7f4ef' }}
+      style={{ aspectRatio: '16 / 9', background: background || '#f7f4ef', colorScheme: 'light' }}
       onPointerDown={() => onSelect?.(null)}
       onDragOver={(event) => {
         if (onDropImage) event.preventDefault();
@@ -151,15 +275,48 @@ export default function SlideStage({
         className="absolute top-0 left-0"
         style={{ width: SLIDE_W, height: SLIDE_H, transform: `scale(${scale})`, transformOrigin: 'top left' }}
       >
+        {onPlaceSlot && !blocks.some((block) => block.type === 'text' && block.text.trim()) ? (
+          <>
+            <SlotPrompt
+              box={SLIDE_TITLE_BOX}
+              label="Click to add title"
+              fontSize={48}
+              fontWeight={600}
+              color="#202124"
+              onCommit={(text) => onPlaceSlot('title', text)}
+            />
+            <SlotPrompt
+              box={SLIDE_SUBTITLE_BOX}
+              label="Click to add subtitle"
+              fontSize={25}
+              color="#80868b"
+              onCommit={(text) => onPlaceSlot('subtitle', text)}
+            />
+          </>
+        ) : null}
         {blocks.map((block) => {
           const selected = block.id === selectedId;
+          const editing = block.type === 'text' && block.id === editingId;
+          const openMenu = (event: { clientX: number; clientY: number }) => {
+            if (block.type !== 'text' || !onTextMenu) return;
+            onSelect?.(block.id);
+            onTextMenu(block.id, event.clientX, event.clientY);
+          };
           return (
             <div
               key={block.id}
-              className={`absolute select-none ${onSelect ? 'cursor-grab' : ''}`}
+              className={`absolute ${editing ? 'cursor-text' : `select-none ${onSelect ? 'cursor-grab' : ''}`}`}
               style={{ left: block.x, top: block.y, width: block.w, height: block.h }}
               onPointerDown={(event) => {
                 if (!onSelect || !onMove) return;
+                if (event.button !== 0) {
+                  event.stopPropagation();
+                  return;
+                }
+                if (editing) {
+                  event.stopPropagation();
+                  return;
+                }
                 event.stopPropagation();
                 onSelect(block.id);
                 event.currentTarget.setPointerCapture(event.pointerId);
@@ -174,12 +331,34 @@ export default function SlideStage({
                   originH: block.h,
                 };
               }}
+              onDoubleClick={(event) => {
+                if (block.type !== 'text' || !onEdit) return;
+                event.stopPropagation();
+                onSelect?.(block.id);
+                onEdit(block.id);
+              }}
+              onContextMenu={(event) => {
+                if (block.type !== 'text' || !onTextMenu) return;
+                event.preventDefault();
+                event.stopPropagation();
+                openMenu(event);
+              }}
               onPointerMove={(event) => moveDrag(event, block.id)}
-              onPointerUp={() => {
+              onPointerUp={(event) => {
+                const active = drag.current;
                 drag.current = null;
+                if (event.button !== 0 || !active || active.id !== block.id || active.mode !== 'move') return;
+                if (block.type !== 'text' || !onEdit) return;
+                if (Math.abs(event.clientX - active.startX) + Math.abs(event.clientY - active.startY) >= 4) return;
+                onEdit(block.id);
               }}
             >
-              <BlockView block={block} />
+              <BlockView
+                block={block}
+                editing={editing}
+                onText={onText ? (text) => onText(block.id, text) : undefined}
+                onMenu={block.type === 'text' ? openMenu : undefined}
+              />
               {selected && onResize ? (
                 <>
                   <div className="pointer-events-none absolute inset-0 ring-2 ring-emerald-700" />

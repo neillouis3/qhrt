@@ -15,14 +15,14 @@ export interface ContentNavGroup {
 export const CONTENT_GROUPS: ContentNavGroup[] = [
   {
     key: 'assessment-engine',
-    label: 'Assessment Engine',
-    description:
-      'Build self-check assessments: questions, scoring, and which workbooks each result links to.',
+    label: 'Content',
+    description: 'Turn modules, presentations, questionnaires, and themes on or off.',
     items: [
+      { key: 'general', label: 'Library' },
       { key: 'modules', label: 'Modules' },
-      { key: 'workbooks', label: 'Workbooks' },
-      { key: 'assessment-builder', label: 'Assessments' },
-      { key: 'reflection-themes', label: 'Reflection themes' },
+      { key: 'presentations', label: 'Presentations' },
+      { key: 'assessment-builder', label: 'Questionnaires' },
+      { key: 'reflection-themes', label: 'Theme' },
     ],
   },
 ];

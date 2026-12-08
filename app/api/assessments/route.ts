@@ -40,7 +40,7 @@ export async function GET(request: NextRequest) {
   }> = assessmentsRes.data ?? [];
   if (assessmentsRes.error) {
     if (missingRelation(assessmentsRes.error)) {
-      return schemaMissingResponse('Assessment', 'supabase/009_assessment_engine.sql');
+      return schemaMissingResponse('Questionnaire', 'supabase/009_assessment_engine.sql');
     }
     if (assessmentsRes.error.code === '42703' || assessmentsRes.error.code === 'PGRST204') {
       const retry = await supabaseServer

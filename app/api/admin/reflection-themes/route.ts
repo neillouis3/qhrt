@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { requireAdmin } from '@/lib/adminAuth';
+import { logAdminAction, readAdmin } from '@/lib/adminAccess';
 import { apiError, schemaMissingResponse } from '@/lib/apiError';
 import {
   REFLECTION_SCHEMA,
@@ -14,8 +15,11 @@ export async function GET(request: NextRequest) {
   if (denied) return denied;
 
   try {
-    const locale = request.nextUrl.searchParams.get('locale')?.trim() || 'en';
-    const result = await listReflectionThemes({ locale, includeDisabled: true });
+    const locale = request.nextUrl.searchParams.get('locale');
+    const result = await listReflectionThemes({
+      locale: locale === null ? null : locale.trim() || 'en',
+      includeDisabled: true,
+    });
     if ('missing' in result) return schemaMissingResponse('Reflection theme', REFLECTION_SCHEMA);
     return NextResponse.json({ themes: result.themes });
   } catch (err) {
@@ -24,8 +28,8 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const denied = await requireAdmin(request);
-  if (denied) return denied;
+  const actor = await readAdmin(request);
+  if (actor instanceof NextResponse) return actor;
 
   try {
     const body = (await request.json()) as {
@@ -55,6 +59,7 @@ export async function POST(request: NextRequest) {
       });
       if ('missing' in result) return schemaMissingResponse('Reflection theme', REFLECTION_SCHEMA);
       if ('error' in result) return NextResponse.json({ error: result.error }, { status: result.status });
+      await logAdminAction(actor.id, 'theme.update', 'Updated a reflection prompt.');
       return NextResponse.json({ clarifier: result.clarifier });
     }
     const result = await saveReflectionTheme({
@@ -68,6 +73,7 @@ export async function POST(request: NextRequest) {
     });
     if ('missing' in result) return schemaMissingResponse('Reflection theme', REFLECTION_SCHEMA);
     if ('error' in result) return NextResponse.json({ error: result.error }, { status: result.status });
+    await logAdminAction(actor.id, 'theme.update', `Saved the reflection theme ${body.label || 'untitled'}.`);
     return NextResponse.json({ theme: result.theme });
   } catch (err) {
     return apiError(err, '[api/admin/reflection-themes] POST');

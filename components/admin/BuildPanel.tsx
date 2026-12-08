@@ -4,11 +4,10 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Typography, buttonVariants } from '@heroui/react';
 import AppCard from '@/components/ui/AppCard';
-import { lessonKindLabel, looksLikePresentation, type LearningModule, type ModuleLesson } from '@/lib/modules';
+import { chapterTypeLabel, type LearningModule, type ModuleLesson } from '@/lib/modules';
 
 function moduleType(item: ModuleLesson) {
-  if (item.kind !== 'assessment' && looksLikePresentation(item.steps)) return 'Presentation';
-  return lessonKindLabel(item.kind);
+  return chapterTypeLabel(item);
 }
 
 const TYPES = [

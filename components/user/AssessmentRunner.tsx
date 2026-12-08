@@ -2,11 +2,11 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Button, Radio, RadioGroup, TextArea, Typography, buttonVariants } from '@heroui/react';
-import { HugeiconsIcon } from '@hugeicons/react';
-import { PauseIcon } from '@hugeicons/core-free-icons';
+import { useRouter } from 'next/navigation';
+import { Radio, RadioGroup, TextArea, Typography } from '@heroui/react';
 import AppCard from '@/components/ui/AppCard';
 import FocusSessionLayout from '@/components/layout/FocusSessionLayout';
+import { FocusNav, FocusPrimary } from '@/components/layout/FocusControls';
 import { FocusContentSkeleton } from '@/components/layout/PageSkeleton';
 import ProgressNav, { linearProgressStatus, type ProgressStep } from '@/components/session/ProgressNav';
 import { useSession } from '@/hooks/useSession';
@@ -186,6 +186,7 @@ function ResultView({
 }
 
 export default function AssessmentRunner({ slug, showResult }: { slug: string; showResult: boolean }) {
+  const router = useRouter();
   const { session } = useSession();
   const preferForm = assessmentLayoutFromUser(session?.user) === 'form';
   const [assessment, setAssessment] = useState<PublicAssessment | null>(null);
@@ -197,16 +198,19 @@ export default function AssessmentRunner({ slug, showResult }: { slug: string; s
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [preview, setPreview] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
     (async () => {
       try {
-        const res = await fetch(`/api/assessments/${encodeURIComponent(slug)}`, {
+        const isPreview = new URLSearchParams(window.location.search).get('preview') === '1';
+        setPreview(isPreview);
+        const res = await fetch(`/api/assessments/${encodeURIComponent(slug)}${isPreview ? '?preview=1' : ''}`, {
           signal: controller.signal,
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error ?? 'Failed to load assessment');
+        if (!res.ok) throw new Error(data.error ?? 'Failed to load the questionnaire');
         setAssessment(data.assessment);
         if (showResult && data.lastResult) {
           setResult(data.lastResult);
@@ -219,7 +223,7 @@ export default function AssessmentRunner({ slug, showResult }: { slug: string; s
         }
       } catch (err) {
         if (err instanceof Error && err.name === 'AbortError') return;
-        setError(err instanceof Error ? err.message : 'Failed to load assessment');
+        setError(err instanceof Error ? err.message : 'Failed to load the questionnaire');
       } finally {
         if (!controller.signal.aborted) {
           setReady(true);
@@ -304,6 +308,11 @@ export default function AssessmentRunner({ slug, showResult }: { slug: string; s
     setPaused(true);
   };
 
+  const leave = () => {
+    writeDraft(slug, answers, step);
+    router.push('/assessments');
+  };
+
   if (loading) {
     return (
       <FocusSessionLayout progress={progress}>
@@ -316,7 +325,7 @@ export default function AssessmentRunner({ slug, showResult }: { slug: string; s
     return (
       <FocusSessionLayout progress={progress}>
         <Typography type="body-sm" className="text-danger">
-          {error ?? 'This assessment is not available.'}{' '}
+          {error ?? 'This questionnaire is not available.'}{' '}
           <Link href="/assessments" className="underline">
             Back to modules
           </Link>
@@ -330,24 +339,21 @@ export default function AssessmentRunner({ slug, showResult }: { slug: string; s
       <FocusSessionLayout
         progress={progress}
         actions={
-          <>
-            <Button
-              size="sm"
-              variant="outline"
-              onPress={() => {
-                clearDraft(slug);
-                setResult(null);
-                setAnswers({});
-                setStep(0);
-                setPaused(false);
-              }}
-            >
-              Retake
-            </Button>
-            <Link href="/assessments" className={buttonVariants({ size: 'sm', variant: 'tertiary' })}>
-              Back to modules
-            </Link>
-          </>
+          <FocusNav
+            leaveHref="/assessments"
+            primary={
+              <FocusPrimary
+                label="Retake"
+                onPress={() => {
+                  clearDraft(slug);
+                  setResult(null);
+                  setAnswers({});
+                  setStep(0);
+                  setPaused(false);
+                }}
+              />
+            }
+          />
         }
       >
         <ResultView assessment={assessment} result={result} />
@@ -360,14 +366,10 @@ export default function AssessmentRunner({ slug, showResult }: { slug: string; s
       <FocusSessionLayout
         progress={progress}
         actions={
-          <>
-            <Link href="/assessments" className={buttonVariants({ size: 'sm', variant: 'tertiary' })}>
-              Leave
-            </Link>
-            <Button size="sm" variant="primary" onPress={() => setPaused(false)}>
-              Resume
-            </Button>
-          </>
+          <FocusNav
+            leaveHref="/assessments"
+            primary={<FocusPrimary label="Resume" onPress={() => setPaused(false)} />}
+          />
         }
       >
         <div className="flex flex-col gap-3">
@@ -431,45 +433,29 @@ export default function AssessmentRunner({ slug, showResult }: { slug: string; s
   return (
     <FocusSessionLayout
       progress={progress}
+      subtitle={preview ? 'Draft preview. Members cannot open this until it is published.' : undefined}
       onPause={pause}
       contentAlign={showForm ? 'start' : 'center'}
-      leadingActions={
-        onIntro ? (
-          <Button size="sm" variant="ghost" onPress={pause}>
-            <HugeiconsIcon icon={PauseIcon} size={16} strokeWidth={1.5} />
-            Pause
-          </Button>
-        ) : (
-          <Button
-            size="sm"
-            variant="tertiary"
-            isDisabled={submitting}
-            onPress={() => setStep(formLayout ? 0 : step - 1)}
-          >
-            Back
-          </Button>
-        )
-      }
       actions={
-        onIntro ? (
-          <Button size="sm" variant="primary" onPress={() => setStep(1)}>
-            Begin
-          </Button>
-        ) : practiceActive ? null : formLayout || isLast ? (
-          <Button
-            size="sm"
-            variant="primary"
-            isPending={submitting}
-            isDisabled={!(formLayout ? formReady : canContinue) || submitting}
-            onPress={() => void handleSubmit()}
-          >
-            Submit
-          </Button>
-        ) : (
-          <Button size="sm" variant="primary" isDisabled={!canContinue} onPress={() => setStep(step + 1)}>
-            Next
-          </Button>
-        )
+        <FocusNav
+          onLeave={leave}
+          onBack={onIntro ? undefined : () => setStep(formLayout ? 0 : step - 1)}
+          backDisabled={submitting}
+          primary={
+            onIntro ? (
+              <FocusPrimary label="Begin" onPress={() => setStep(1)} />
+            ) : practiceActive ? null : formLayout || isLast ? (
+              <FocusPrimary
+                label="Submit"
+                isPending={submitting}
+                isDisabled={!(formLayout ? formReady : canContinue) || submitting}
+                onPress={() => void handleSubmit()}
+              />
+            ) : (
+              <FocusPrimary label="Next" isDisabled={!canContinue} onPress={() => setStep(step + 1)} />
+            )
+          }
+        />
       }
     >
       {onIntro ? (

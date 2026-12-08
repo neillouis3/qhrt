@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Table } from '@heroui/react';
+import { AdminTableSkeleton } from '@/components/admin/AdminLoaders';
+import { AdminNotice } from '@/components/admin/AdminNotice';
+import { useAdminActor } from '@/components/admin/useAdminActor';
 import ContentErrorBoundary from '@/components/admin/ContentErrorBoundary';
+import { CatalogBar, CatalogTitle, ContentDirectory } from '../shared/ContentDirectory';
 import { ConfirmModal } from '../shared/ConfirmModal';
 import { SearchBox } from '../shared/SearchBox';
 import { Toggle } from '../shared/Toggle';
@@ -31,6 +35,8 @@ export function WorkbooksTab({
   const [loading, setLoading] = useState(true);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const actor = useAdminActor();
+  const canDelete = actor?.tier !== 1;
 
   const fetchData = useCallback(async () => {
     try {
@@ -88,70 +94,79 @@ export function WorkbooksTab({
   }, [workbooks, search]);
 
   return (
-    <ContentErrorBoundary fallbackTitle="Workbooks failed to load">
-      <div>
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-muted">
-            Workbooks are the links people get after an assessment. Attach them to outcomes in the
-            assessment builder.
-          </p>
-          <div className="flex flex-wrap items-center gap-3">
-            <SearchBox placeholder="Search workbooks" onSearch={setSearch} />
+    <ContentErrorBoundary fallbackTitle="Guides failed to load">
+      <div className="flex flex-col gap-4">
+        <AdminNotice
+          id="guides-link"
+          title="Guides open after a result"
+          detail="Link a guide from a questionnaire result so members can continue."
+          actionLabel="Add guide"
+          href="/content/workbooks/new"
+        />
+        <CatalogBar
+          search={<SearchBox placeholder="Search guides" onSearch={setSearch} />}
+          action={
             <button
+              type="button"
               onClick={() => router.push('/content/workbooks/new')}
               className={`${primaryButtonClass} flex shrink-0 items-center gap-2`}
             >
               <PlusIcon />
-              Add Workbook
+              Add guide
             </button>
-          </div>
-        </div>
+          }
+        />
 
         {loading ? (
-          <div className="flex justify-center py-12">
-            <div className="animate-spin h-6 w-6 border-2 border-primary border-t-transparent rounded-full" />
-          </div>
+          <AdminTableSkeleton toolbar={false} rows={6} />
         ) : (
-          <Table>
+          <ContentDirectory>
+          <Table variant="secondary">
             <Table.ScrollContainer>
-              <Table.Content aria-label="Workbooks">
+              <Table.Content aria-label="Guides">
                 <Table.Header>
-                  <Table.Column isRowHeader>Title</Table.Column>
-                  <Table.Column>Link</Table.Column>
-                  <Table.Column>Used by</Table.Column>
-                  <Table.Column>Active</Table.Column>
+                  <Table.Column isRowHeader>Guide</Table.Column>
+                  <Table.Column>Opens</Table.Column>
+                  <Table.Column>Used in</Table.Column>
+                  <Table.Column>Status</Table.Column>
                   <Table.Column>Actions</Table.Column>
                 </Table.Header>
-                <Table.Body renderEmptyState={() => 'No workbooks yet.'}>
+                <Table.Body renderEmptyState={() => 'No guides yet.'}>
                   {rows.map((w) => {
                     const used = linkedCount(w.id);
+                    const open = () => router.push(`/content/workbooks/${w.id}`);
                     return (
                       <Table.Row key={w.id} id={w.id}>
                         <Table.Cell>
-                          <div className="flex flex-col">
-                            <span>{w.title}</span>
-                            {w.description ? (
-                              <span className="text-xs text-muted">{w.description}</span>
-                            ) : null}
-                          </div>
+                          <CatalogTitle title={w.title} detail={w.description ?? undefined} onOpen={open} />
                         </Table.Cell>
                         <Table.Cell>
-                          <span className="font-mono text-xs">{w.url}</span>
+                          <span className="block max-w-xs truncate text-sm text-muted">{w.url}</span>
                         </Table.Cell>
                         <Table.Cell>
                           {used === 0 ? (
-                            <span className="text-muted">Not linked</span>
+                            <span className="text-muted">Not used yet</span>
+                          ) : used === 1 ? (
+                            '1 questionnaire'
                           ) : (
-                            `${used} assessment${used === 1 ? '' : 's'}`
+                            `${used} questionnaires`
                           )}
                         </Table.Cell>
                         <Table.Cell>
-                          <Toggle checked={w.is_active} onChange={() => handleToggleActive(w)} />
+                          <div className="flex items-center gap-3">
+                            <span className="text-sm">{w.is_active ? 'Published' : 'Draft'}</span>
+                            <Toggle
+                              label={w.is_active ? `Unpublish ${w.title}` : `Publish ${w.title}`}
+                              checked={w.is_active}
+                              onChange={() => handleToggleActive(w)}
+                            />
+                          </div>
                         </Table.Cell>
                         <Table.Cell>
                           <TableRowActions
-                            onEdit={() => router.push(`/content/workbooks/${w.id}`)}
-                            onDelete={() => setConfirmDelete(w.id)}
+                            name={w.title}
+                            onEdit={open}
+                            onDelete={canDelete ? () => setConfirmDelete(w.id) : undefined}
                           />
                         </Table.Cell>
                       </Table.Row>
@@ -161,14 +176,15 @@ export function WorkbooksTab({
               </Table.Content>
             </Table.ScrollContainer>
           </Table>
+          </ContentDirectory>
         )}
 
         <ConfirmModal
           isOpen={!!confirmDelete}
           onClose={() => setConfirmDelete(null)}
           onConfirm={handleDelete}
-          title="Delete Workbook"
-          message="Delete this workbook? Assessments that still link to it will block the delete."
+          title="Delete guide"
+          message="Delete this guide? A questionnaire that still points to it will block the delete."
           confirmLabel="Delete"
         />
       </div>

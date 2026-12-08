@@ -300,6 +300,43 @@ export const NEXT_STEPS = [
 
 export type NextStepId = (typeof NEXT_STEPS)[number]['id'];
 
+export type ReflectionScreen = {
+  key: string;
+  name: string;
+  /** Shows the bullet points under the text. */
+  points?: boolean;
+  /** Uses the step's section as the continue button. */
+  button?: boolean;
+  /** What the on-screen lines or points mean when they are not plain paragraphs. */
+  hint?: string;
+  pointsHint?: string;
+};
+
+/** The fixed sequence of reflection screens. Admins edit the words; the player keeps the order. */
+export const REFLECTION_SCREENS: ReflectionScreen[] = [
+  { key: 'reflection-selected', name: 'Guided QHRT Reflection', points: true, button: true },
+  { key: 'reflection-evening', name: 'Picture One Specific Evening', points: true, button: true },
+  { key: 'reflection-morning', name: 'Picture the Following Morning', points: true, button: true },
+  { key: 'reflection-frustration', name: 'Hold Only the Morning Picture', points: true, button: true },
+  { key: 'reflection-breathing', name: 'Keep the Morning Picture in Mind', points: true, button: true },
+  {
+    key: 'reflection-rerate',
+    name: 'What Do You Notice Now?',
+    hint: 'Line 1 comes before the rating. Line 2 is the rating question. Line 3 shows while the number is still above 0.',
+  },
+  { key: 'reflection-evening-return', name: 'Look at the Evening Picture Again', points: true, button: true },
+  { key: 'reflection-morning-return', name: 'Look at the Morning Picture Again', points: true, button: true },
+  { key: 'reflection-perspective', name: 'What Fits the Pictures Now?' },
+  { key: 'reflection-daily-life', name: 'Notice What Happens Naturally', points: true },
+  { key: 'reflection-noticed', name: 'What Did You Notice?' },
+  {
+    key: 'reflection-next',
+    name: 'Your QHRT Reflection Is Complete',
+    points: true,
+    pointsHint: `One line per next step, written as Title: description. In order: ${NEXT_STEPS.map((item) => item.title).join(', ')}.`,
+  },
+];
+
 const MAX_FIELD = 240;
 const MAX_NOTE = 800;
 
@@ -362,7 +399,7 @@ export function reflectionSpeech(cue: ReflectionCue, theme: string, statement: s
   const selectedStatement = cleanReflectionField(statement);
   switch (cue) {
     case 'selected':
-      return `You selected ${selectedTheme} as something that feels relevant to your own ${experienceName(domain)}. You also selected the statement: ${selectedStatement}. You are not trying to determine why anything is happening. You are simply exploring something you have already noticed in your own experience. When you are ready, continue.`;
+      return `You selected ${selectedTheme} as something that feels relevant to your own ${experienceName(domain)}.${selectedStatement && selectedStatement !== selectedTheme ? ` You also selected the statement: ${selectedStatement}.` : ''} You are not trying to determine why anything is happening. You are simply exploring something you have already noticed in your own experience. When you are ready, continue.`;
     case 'evening':
       return 'Bring to mind one evening that represents the theme you selected. Find one specific moment. Now imagine that moment as a still-frame photograph. Notice where you are. Notice what you are doing. Notice the choice you are making. You do not need to analyze the picture. Simply see the moment clearly. When you have your evening picture, continue.';
     case 'morning':

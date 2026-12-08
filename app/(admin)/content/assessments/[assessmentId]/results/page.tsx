@@ -1,7 +1,10 @@
-'use client';
+import { redirect } from 'next/navigation';
 
-import { ResultsStep } from '@/components/admin/content/assessments/steps/ResultsStep';
-
-export default function AssessmentResultsPage() {
-  return <ResultsStep />;
+export default async function AssessmentResultsPage({
+  params,
+}: {
+  params: Promise<{ assessmentId: string }>;
+}) {
+  const { assessmentId } = await params;
+  redirect(assessmentId === 'new' ? '/content/assessments/new/details' : `/content/assessments/${assessmentId}`);
 }

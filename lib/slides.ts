@@ -2,6 +2,9 @@
 export const SLIDE_W = 960;
 export const SLIDE_H = 540;
 
+export const SLIDE_TITLE_BOX = { x: 62, y: 86, w: 836, h: 130 };
+export const SLIDE_SUBTITLE_BOX = { x: 62, y: 227, w: 836, h: 86 };
+
 export const SLIDE_FONTS = [
   { id: 'inherit', label: 'App', family: 'inherit' },
   { id: 'georgia', label: 'Georgia', family: 'Georgia, "Times New Roman", serif' },
@@ -11,6 +14,7 @@ export const SLIDE_FONTS = [
 
 export type SlideAlign = 'left' | 'center' | 'right';
 export type SlideShape = 'rect' | 'round' | 'ellipse' | 'line';
+export type SlideSlot = 'title' | 'subtitle';
 
 export interface SlideBlock {
   id: string;
@@ -31,6 +35,8 @@ export interface SlideBlock {
   stroke: string;
   radius: number;
   arrow: boolean;
+  /** Title and subtitle prompts. Other blocks leave this unset. */
+  slot?: SlideSlot;
 }
 
 function num(value: unknown, fallback: number) {
@@ -67,6 +73,7 @@ export function textBlock(partial: Partial<SlideBlock> & { text: string }): Slid
     stroke: 'transparent',
     radius: 0,
     arrow: false,
+    slot: partial.slot,
   };
 }
 
@@ -148,6 +155,7 @@ export function parseSlideBlocks(raw: unknown): SlideBlock[] {
       stroke: typeof record.stroke === 'string' ? record.stroke : '#d6d3d1',
       radius: num(record.radius, 18),
       arrow: record.arrow === true,
+      slot: record.slot === 'title' || record.slot === 'subtitle' ? record.slot : undefined,
     });
   }
   return blocks;

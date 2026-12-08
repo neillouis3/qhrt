@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Workbook } from '@/lib/assessments';
+import { AdminEditorSkeleton } from '@/components/admin/AdminLoaders';
 import { BuilderShell } from '../BuilderShell';
 import { Toast } from '../shared/Toast';
 import { Button } from '@heroui/react';
@@ -68,10 +69,10 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
       backHref="/content?tab=workbooks"
       backLabel="Workbooks"
       title={isNew ? 'New workbook' : title || 'Edit workbook'}
-      subtitle="A workbook is the next step after an assessment result — an in-app path or an external link."
+      subtitle="A workbook is the next step after a questionnaire result: an in-app path or an external link."
     >
       {loading ? (
-        <p className="text-sm text-muted">Loading…</p>
+        <AdminEditorSkeleton />
       ) : (
         <div className="space-y-4">
           <Field label="Title" required>

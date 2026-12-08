@@ -117,4 +117,4 @@ export interface CompletionRule {
   is_active: boolean;
 }
 
-export type TabKey = 'assessment-builder' | 'workbooks' | 'modules' | 'reflection-themes';
+export type TabKey = 'general' | 'assessment-builder' | 'workbooks' | 'modules' | 'presentations' | 'reflection-themes';

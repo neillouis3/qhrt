@@ -13,16 +13,17 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@heroui/react';
 import { scoreBounds, type AssessmentOutcome, type AssessmentQuestion, type Workbook } from '@/lib/assessments';
 import { practiceById, type PracticeId } from '@/lib/practices';
+import { AdminEditorSkeleton } from '@/components/admin/AdminLoaders';
 import { BuilderShell } from '../BuilderShell';
 import { Toast } from '../shared/Toast';
 import {
   emptyDraft,
   emptyQuestion,
+  forgetWizardModule,
+  isBlankQuestion,
+  readWizardModule,
   uniqueKey,
-  WIZARD_STEPS,
-  wizardHref,
   type AssessmentDraft,
-  type WizardStep,
 } from './wizard';
 
 interface AssessmentDraftContextValue {
@@ -45,7 +46,10 @@ interface AssessmentDraftContextValue {
   scoreHint: string;
   categories: string[];
   save: () => Promise<boolean>;
+  saveDetails: () => Promise<boolean>;
+  clearQuestionErrors: () => void;
   showToast: (message: string, type: 'success' | 'error') => void;
+  hostModuleId: string;
 }
 
 const AssessmentDraftContext = createContext<AssessmentDraftContextValue | null>(null);
@@ -82,10 +86,26 @@ export function AssessmentDraftProvider({
   const [errors, setErrors] = useState<string[]>([]);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const [ready, setReady] = useState(false);
+  const [hostModuleId, setHostModuleId] = useState(() => (assessmentId === 'new' ? readWizardModule() : ''));
 
   const showToast = useCallback((message: string, type: 'success' | 'error') => {
     setToast({ message, type });
   }, []);
+
+  const clearQuestionErrors = useCallback(() => {
+    setErrors((current) => {
+      const next = current.filter((error) => !/^(Question|Practice|Info) \d+:/.test(error));
+      return next.length === current.length ? current : next;
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!isNew) {
+      setHostModuleId('');
+      return;
+    }
+    setHostModuleId(readWizardModule());
+  }, [isNew, assessmentId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -108,14 +128,14 @@ export function AssessmentDraftProvider({
             (item) => item.id === assessmentId
           );
           if (!found) {
-            showToast('Assessment not found', 'error');
+            showToast('Questionnaire not found', 'error');
             router.replace('/content?tab=assessment-builder');
             return;
           }
           setDraft(found);
         }
       } catch {
-        if (!cancelled) showToast('Failed to load assessment', 'error');
+        if (!cancelled) showToast('Failed to load the questionnaire', 'error');
       } finally {
         if (!cancelled) {
           setLoading(false);
@@ -251,24 +271,83 @@ export function AssessmentDraftProvider({
       outcomes: current.outcomes.filter((_, i) => i !== index),
     }));
 
+  const persist = async (source: AssessmentDraft = draft): Promise<{ id: string } | null> => {
+    const res = await fetch('/api/admin/assessments', {
+      method: source.id ? 'PUT' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(source),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setErrors(json.errors ?? [json.error ?? 'Save failed']);
+      showToast('Fix the highlighted problems and save again', 'error');
+      return null;
+    }
+    const saved = json.assessment as { id: string } | undefined;
+    if (!saved?.id) {
+      showToast('Save failed', 'error');
+      return null;
+    }
+    sessionStorage.removeItem(storageKey(assessmentId));
+    if (!source.id) {
+      const moduleId = hostModuleId || readWizardModule();
+      if (moduleId) {
+        sessionStorage.setItem(`qhrt-assessment-module:${saved.id}`, moduleId);
+        const lessonRes = await fetch('/api/admin/modules/lessons', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            moduleId,
+            title: source.title,
+            description: source.description ?? '',
+            kind: 'assessment',
+            assessmentId: saved.id,
+            isActive: true,
+            steps: [],
+          }),
+        });
+        if (!lessonRes.ok) {
+          showToast('Questionnaire saved, but it could not be added to the module.', 'error');
+        }
+      }
+      forgetWizardModule();
+    }
+    return saved;
+  };
+
   const save = async () => {
     setSaving(true);
     setErrors([]);
     try {
-      const res = await fetch('/api/admin/assessments', {
-        method: draft.id ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(draft),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setErrors(json.errors ?? [json.error ?? 'Save failed']);
-        showToast('Fix the highlighted problems and save again', 'error');
-        return false;
-      }
-      sessionStorage.removeItem(storageKey(assessmentId));
-      showToast(draft.id ? 'Assessment saved' : 'Assessment created', 'success');
-      router.push('/content?tab=assessment-builder');
+      const saved = await persist();
+      if (!saved) return false;
+      if (!draft.id) setDraft((current) => ({ ...current, id: saved.id }));
+      showToast('Questionnaire saved', 'success');
+      return true;
+    } catch {
+      showToast('Save failed', 'error');
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const saveDetails = async () => {
+    setSaving(true);
+    setErrors([]);
+    const questions = draft.questions.filter((question) => !isBlankQuestion(question));
+    const next = questions.length === draft.questions.length ? draft : { ...draft, questions };
+    if (next !== draft) setDraft(next);
+    try {
+      const saved = await persist(next);
+      if (!saved) return false;
+      showToast(draft.id ? 'Questionnaire saved' : 'Questionnaire created', 'success');
+      const moduleId = hostModuleId || readWizardModule();
+      router.replace(
+        moduleId
+          ? `/content/assessments/${saved.id}?module=${encodeURIComponent(moduleId)}`
+          : `/content/assessments/${saved.id}`
+      );
       return true;
     } catch {
       showToast('Save failed', 'error');
@@ -303,7 +382,10 @@ export function AssessmentDraftProvider({
     scoreHint: scoreHintFor(draft),
     categories,
     save,
+    saveDetails,
+    clearQuestionErrors,
     showToast,
+    hostModuleId,
   };
 
   return (
@@ -323,108 +405,57 @@ export function useAssessmentDraft() {
 }
 
 export function AssessmentWizardFrame({
-  step,
   children,
   onContinue,
 }: {
-  step: WizardStep;
   children: ReactNode;
   onContinue?: () => string | null;
 }) {
-  const { draft, loading, errors, assessmentId, showToast } = useAssessmentDraft();
+  const { draft, loading, errors, saving, saveDetails, showToast } = useAssessmentDraft();
   const [stepError, setStepError] = useState<string | null>(null);
+  const hasRealQuestion = draft.questions.some((question) => !isBlankQuestion(question));
+  const visibleErrors = errors.filter(
+    (error) => hasRealQuestion || !/^(Question|Practice|Info) \d+:/.test(error)
+  );
 
   if (loading) {
     return (
-      <BuilderShell
-        backHref="/content?tab=assessment-builder"
-        backLabel="Assessments"
-        title="Assessment"
-      >
-        <p className="text-sm text-muted">Loading…</p>
+      <BuilderShell title="Questionnaire">
+        <AdminEditorSkeleton />
       </BuilderShell>
     );
   }
 
   return (
-    <BuilderShell
-      backHref="/content?tab=assessment-builder"
-      backLabel="Assessments"
-      title={draft.id ? draft.title || 'Edit assessment' : 'New assessment'}
-      subtitle={
-        step === 'details'
-          ? 'Name it, then write the questions, then decide what the result should do.'
-          : step === 'questions'
-            ? 'People answer these in order. You can hide a question based on an earlier answer.'
-            : 'Scoring decides which outcome they see, and each outcome can recommend workbooks.'
-      }
-      steps={WIZARD_STEPS.map((item) => ({
-        key: item.key,
-        label: item.label,
-        href: wizardHref(assessmentId, item.key),
-      }))}
-      currentStep={step}
-    >
-      {errors.length > 0 ? (
+    <BuilderShell title={draft.id ? draft.title || 'Questionnaire' : 'New questionnaire'}>
+      {visibleErrors.length > 0 ? (
         <ul className="list-disc space-y-1 rounded-xl border border-red-500/40 bg-red-500/5 p-4 pl-8 text-sm text-red-600">
-          {errors.map((error) => (
+          {visibleErrors.map((error) => (
             <li key={error}>{error}</li>
           ))}
         </ul>
       ) : null}
       {stepError ? <p className="text-sm text-red-600">{stepError}</p> : null}
       {children}
-      <StepFooter
-        step={step}
-        onContinue={() => {
-          const problem = onContinue?.() ?? null;
-          setStepError(problem);
-          if (problem) showToast(problem, 'error');
-          return problem;
-        }}
-      />
-    </BuilderShell>
-  );
-}
-
-export function StepFooter({
-  step,
-  onContinue,
-}: {
-  step: WizardStep;
-  onContinue?: () => string | null;
-}) {
-  const { assessmentId, saving, save } = useAssessmentDraft();
-  const router = useRouter();
-
-  const go = (next: WizardStep) => router.push(wizardHref(assessmentId, next));
-
-  return (
-    <div className="flex justify-between gap-2 pt-2">
-      {step === 'details' ? (
-        <span />
-      ) : (
-        <Button size="sm" variant="ghost" onPress={() => go(step === 'results' ? 'questions' : 'details')}>
-          Back
-        </Button>
-      )}
-      {step === 'results' ? (
-        <Button size="sm" variant="primary" isPending={saving} isDisabled={saving} onPress={() => void save()}>
-          Save assessment
-        </Button>
-      ) : (
+      <div className="flex justify-end gap-2 pt-2">
         <Button
           size="sm"
           variant="primary"
+          isPending={saving}
+          isDisabled={saving}
           onPress={() => {
-            const problem = onContinue?.();
-            if (problem) return;
-            go(step === 'details' ? 'questions' : 'results');
+            const problem = onContinue?.() ?? null;
+            setStepError(problem);
+            if (problem) {
+              showToast(problem, 'error');
+              return;
+            }
+            void saveDetails();
           }}
         >
-          Continue
+          {draft.id ? 'Done' : 'Continue'}
         </Button>
-      )}
-    </div>
+      </div>
+    </BuilderShell>
   );
 }

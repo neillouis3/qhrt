@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import AssessmentRunner from '@/components/user/AssessmentRunner';
 
 export const metadata: Metadata = {
-  title: 'Assessment',
+  title: 'Questionnaire',
 };
 
 export default async function Page({
