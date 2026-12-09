@@ -63,6 +63,12 @@ export async function PATCH(request: NextRequest) {
     if ('notifyInApp' in body) nextMeta.notify_in_app = body.notifyInApp === true;
     if ('notifyWelcome' in body) nextMeta.notify_welcome = body.notifyWelcome === true;
     if ('notifyActivity' in body) nextMeta.notify_activity = body.notifyActivity === true;
+    if ('notifyNextStep' in body) nextMeta.notify_next_step = body.notifyNextStep === true;
+    if ('notifyStreak' in body) nextMeta.notify_streak = body.notifyStreak === true;
+    if ('emailReceipts' in body) nextMeta.email_receipts = body.emailReceipts === true;
+    if ('emailReplies' in body) nextMeta.email_replies = body.emailReplies === true;
+    if ('emailCertificates' in body) nextMeta.email_certificates = body.emailCertificates === true;
+    if ('emailReminders' in body) nextMeta.email_reminders = body.emailReminders === true;
 
     if ('locale' in body) {
       nextMeta.locale = isAppLocale(body.locale) ? body.locale : null;

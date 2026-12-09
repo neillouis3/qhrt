@@ -3,9 +3,10 @@
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import { buttonVariants } from '@heroui/react';
+import AdminShell, { isAdminPath } from '@/components/admin/AdminShell';
 import Navbar, { NavItem } from '@/components/nav/Navbar';
 import UserMenu from '@/components/nav/UserMenu';
-import { useNavbarLinks } from '@/components/nav/NavbarProvider';
+import HelpChat from '@/components/user/HelpChat';
 import { useLocale } from '@/context/LocaleContext';
 import { usePublicNavLinks, useUserNavLinks } from '@/hooks/useAppNavLinks';
 import { logoutOnClient, useSession } from '@/hooks/useSession';
@@ -16,7 +17,6 @@ interface NavbarLayoutProps {
 }
 
 export default function NavbarLayout({ children }: NavbarLayoutProps) {
-  const { adminLinks: ctxAdminLinks } = useNavbarLinks();
   const { t } = useLocale();
   const router = useRouter();
   const pathname = usePathname();
@@ -57,6 +57,7 @@ export default function NavbarLayout({ children }: NavbarLayoutProps) {
       pathname?.startsWith('/breathe') ||
       pathname?.startsWith('/pause') ||
       pathname?.startsWith('/practice') ||
+      pathname?.startsWith('/listen') ||
       pathname?.startsWith('/profile') ||
       pathname?.startsWith('/wind-down') ||
       pathname?.startsWith('/starting-out') ||
@@ -64,12 +65,7 @@ export default function NavbarLayout({ children }: NavbarLayoutProps) {
       pathname?.startsWith('/packages') ||
       pathname?.startsWith('/settings')) ??
     false;
-  const isAdminRoute =
-    (pathname?.startsWith('/dashboard') ||
-      pathname?.startsWith('/content') ||
-      pathname?.startsWith('/users') ||
-      pathname?.startsWith('/analytics')) ??
-    false;
+  const isAdminRoute = isAdminPath(pathname);
   const isAuthRoute =
     pathname === '/login' ||
     pathname === '/signup' ||
@@ -77,14 +73,16 @@ export default function NavbarLayout({ children }: NavbarLayoutProps) {
     (pathname?.startsWith('/auth') ?? false);
   const isFocusSession = isFocusSessionPath(pathname);
   const isOnboarding = pathname === '/onboarding';
-  const isGeoGate = isGeoGatePath(pathname);
+  const isGeoGate = isGeoGatePath(pathname) || pathname === '/maintenance';
 
   if (isAuthRoute || isFocusSession || isOnboarding || isGeoGate) return <>{children}</>;
 
+  if (isAdminRoute) {
+    return <AdminShell>{children}</AdminShell>;
+  }
+
   let links: NavItem[] = publicLinks;
-  if (isAdminRoute && user?.role === 'admin') {
-    links = ctxAdminLinks ?? [];
-  } else if (isUserRoute) {
+  if (isUserRoute) {
     links = userNavLinks;
   }
 
@@ -104,11 +102,13 @@ export default function NavbarLayout({ children }: NavbarLayoutProps) {
             {t('nav.dashboard')}
           </Link>
         ) : (
-          <UserMenu
-            user={session?.user}
-            onSettings={() => router.push('/settings')}
-            onLogout={handleLogout}
-          />
+          <>
+            <UserMenu
+              user={session?.user}
+              onSettings={() => router.push('/settings')}
+              onLogout={handleLogout}
+            />
+          </>
         )
       ) : (
         <>
@@ -129,6 +129,7 @@ export default function NavbarLayout({ children }: NavbarLayoutProps) {
     <div className="min-h-screen flex flex-col">
       <Navbar logo="QHRT" logoHref="/" links={links} rightContent={rightContent} />
       <main className={`relative flex flex-1 w-full ${isHome ? 'overflow-x-clip' : ''}`}>{children}</main>
+      {isUserRoute && user ? <HelpChat /> : null}
     </div>
   );
 }

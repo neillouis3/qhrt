@@ -48,15 +48,34 @@ function storedFlag(user: NameSource, key: string): boolean {
   return true;
 }
 
-/** What the Home bell is allowed to show. Missing values stay on. */
+/** Which emails a member gets. Missing values stay on; the welcome email always sends. */
+export function emailPrefsFromUser(user: NameSource): {
+  receipts: boolean;
+  replies: boolean;
+  certificates: boolean;
+  reminders: boolean;
+} {
+  return {
+    receipts: storedFlag(user, 'email_receipts'),
+    replies: storedFlag(user, 'email_replies'),
+    certificates: storedFlag(user, 'email_certificates'),
+    reminders: storedFlag(user, 'email_reminders'),
+  };
+}
+
+/** What the member bell is allowed to show besides team messages. Missing values stay on. */
 export function notificationPrefsFromUser(user: NameSource): {
   inApp: boolean;
   welcome: boolean;
   activity: boolean;
+  nextStep: boolean;
+  streak: boolean;
 } {
   return {
     inApp: storedFlag(user, 'notify_in_app'),
     welcome: storedFlag(user, 'notify_welcome'),
     activity: storedFlag(user, 'notify_activity'),
+    nextStep: storedFlag(user, 'notify_next_step'),
+    streak: storedFlag(user, 'notify_streak'),
   };
 }

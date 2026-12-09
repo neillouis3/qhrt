@@ -1,15 +1,21 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { Button, Typography, buttonVariants } from '@heroui/react';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { FlashIcon, Notification01Icon, ThumbsDownIcon, ThumbsUpIcon } from '@hugeicons/core-free-icons';
-import Modal from '@/components/ui/Modal';
+import {
+  ArrowLeft01Icon,
+  ArrowRight01Icon,
+  FlashIcon,
+  ThumbsDownIcon,
+  ThumbsUpIcon,
+} from '@hugeicons/core-free-icons';
+import NotificationBell from '@/components/nav/NotificationBell';
 import AppCard from '@/components/ui/AppCard';
+import { toDateKey } from '@/lib/dateKey';
 import { useLocale } from '@/context/LocaleContext';
 import { useHomeTime } from '@/hooks/useHomeTime';
-import { toDateKey } from '@/lib/dateKey';
 import type { GentlePresence } from '@/lib/gentlePresence';
 import type { CheckInWeekDay, HomeCheckInValue } from '@/lib/homeCheckIn';
 import { weekHasCheckIns } from '@/lib/homeCheckIn';
@@ -20,10 +26,9 @@ import {
 } from '@/lib/diaryStats';
 import type { DiaryMood } from '@/lib/types/diary';
 import type { HomeSkyBlend } from '@/lib/timeOfDay';
-import type { HomeActivityItem, TutorialStep } from '@/lib/home';
+import type { TutorialStep } from '@/lib/home';
 import { TutorialAid } from '@/components/home/TutorialAids';
 import { firstNameFromUser, type NameSource } from '@/lib/userName';
-import { notificationPrefsFromUser } from '@/lib/userSettings';
 
 /** Shared thumbs-up/down control (Home greeting + Diary). */
 export function CheckInButtons({
@@ -175,6 +180,99 @@ export function HomeMoodWeek({ week }: { week: CheckInWeekDay[] }) {
   );
 }
 
+export function HomeRail({
+  title,
+  meta,
+  count,
+  children,
+}: {
+  title: ReactNode;
+  meta?: ReactNode;
+  count: number;
+  children: ReactNode;
+}) {
+  const railRef = useRef<HTMLDivElement>(null);
+  const [canPrev, setCanPrev] = useState(false);
+  const [canNext, setCanNext] = useState(false);
+
+  useEffect(() => {
+    const node = railRef.current;
+    if (!node) return;
+
+    const update = () => {
+      const max = node.scrollWidth - node.clientWidth;
+      setCanPrev(node.scrollLeft > 4);
+      setCanNext(max - node.scrollLeft > 4);
+    };
+
+    update();
+    node.addEventListener('scroll', update, { passive: true });
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    return () => {
+      node.removeEventListener('scroll', update);
+      observer.disconnect();
+    };
+  }, [count]);
+
+  const scrollByCard = (direction: -1 | 1) => {
+    const node = railRef.current;
+    if (!node) return;
+    const card = node.querySelector(':scope > *') as HTMLElement | null;
+    const gap = 12;
+    const amount = (card?.offsetWidth ?? node.clientWidth * 0.3) + gap;
+    node.scrollBy({ left: direction * amount, behavior: 'smooth' });
+  };
+
+  const showArrows = canPrev || canNext;
+
+  return (
+    <div className="flex min-w-0 w-full flex-col gap-4">
+      <div className="flex items-center gap-3">
+        <Typography type="h5" weight="normal">
+          {title}
+        </Typography>
+        {meta ? (
+          <Typography type="body-sm" color="muted">
+            {meta}
+          </Typography>
+        ) : null}
+        {showArrows ? (
+          <div className="ms-auto flex items-center gap-1">
+            <Button
+              size="sm"
+              variant="ghost"
+              isIconOnly
+              aria-label="Previous"
+              isDisabled={!canPrev}
+              onPress={() => scrollByCard(-1)}
+            >
+              <HugeiconsIcon icon={ArrowLeft01Icon} size={18} strokeWidth={1.5} />
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              isIconOnly
+              aria-label="Next"
+              isDisabled={!canNext}
+              onPress={() => scrollByCard(1)}
+            >
+              <HugeiconsIcon icon={ArrowRight01Icon} size={18} strokeWidth={1.5} />
+            </Button>
+          </div>
+        ) : null}
+      </div>
+
+      <div
+        ref={railRef}
+        className="getting-started-rail flex w-full min-w-0 snap-x snap-proximity gap-3 overflow-x-auto overscroll-x-contain"
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export function HomeTutorial({ steps }: { steps: TutorialStep[] }) {
   const { t } = useLocale();
 
@@ -185,23 +283,17 @@ export function HomeTutorial({ steps }: { steps: TutorialStep[] }) {
   const completedCount = steps.filter((step) => step.status === 'complete').length;
 
   return (
-    <div className="flex w-full flex-col gap-4">
-      <div className="flex items-baseline gap-3">
-        <Typography type="body" className="font-normal">
-          {t('home.tutorial.title')}
-        </Typography>
-        <Typography type="body-sm" color="muted">
-          {t('home.tutorial.progress', { done: completedCount, total: steps.length })}
-        </Typography>
-      </div>
-
-      <div className="getting-started-rail flex snap-x snap-proximity gap-3 overflow-x-auto">
+    <HomeRail
+      title={t('home.tutorial.title')}
+      meta={t('home.tutorial.progress', { done: completedCount, total: steps.length })}
+      count={steps.length}
+    >
         {steps.map((step) => {
           const done = step.status === 'complete';
           return (
             <AppCard
               key={step.id}
-              className={`h-full w-[calc(100%-3.25rem)] shrink-0 snap-start p-4 sm:w-[calc((100%-2.25rem)*0.3)] sm:p-5 ${done ? 'opacity-45' : ''}`}
+              className={`h-full w-[calc(100%-3.25rem)] shrink-0 snap-start p-4 sm:w-[calc((100%-2.25rem)/3.5)] sm:p-5 ${done ? 'opacity-45' : ''}`}
             >
               <div className="flex h-full flex-col justify-between gap-4">
                 <div className="flex min-w-0 flex-col gap-3">
@@ -225,8 +317,7 @@ export function HomeTutorial({ steps }: { steps: TutorialStep[] }) {
             </AppCard>
           );
         })}
-      </div>
-    </div>
+    </HomeRail>
   );
 }
 
@@ -257,7 +348,7 @@ export function HomeDiaryStats({ stats }: { stats: HomeDiaryStatsData }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-3">
-        <Typography type="body" className="font-normal">
+        <Typography type="h5" weight="normal">
           {t('home.diary.section')}
         </Typography>
         <Link href="/journal" className={buttonVariants({ size: 'sm', variant: 'ghost' })}>
@@ -307,63 +398,16 @@ function greetingKeyForHour(hour: number): 'hello' | 'morning' | 'afternoon' | '
   return 'evening';
 }
 
-const WELCOME_NOTIFICATION_ID = 'welcome';
-const SEEN_NOTIFICATIONS_KEY_PREFIX = 'qhrt-notifications-seen:';
-
-export function readSeenNotificationIds(userId?: string): string[] {
-  if (!userId || typeof window === 'undefined') return [];
-  try {
-    const raw = localStorage.getItem(`${SEEN_NOTIFICATIONS_KEY_PREFIX}${userId}`);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeSeenNotificationIds(userId: string, ids: string[]) {
-  try {
-    localStorage.setItem(`${SEEN_NOTIFICATIONS_KEY_PREFIX}${userId}`, JSON.stringify(ids));
-  } catch {
-    // Ignore.
-  }
-}
-
 export function UserGreeting({
   user,
-  userId,
   presence = null,
-  notifications = [],
-  initialSeenIds = [],
 }: {
   user: NameSource;
-  userId?: string;
   presence?: GentlePresence | null;
-  notifications?: HomeActivityItem[];
-  initialSeenIds?: string[];
 }) {
   const { t } = useLocale();
   const name = firstNameFromUser(user);
   const greeting = t(`home.greeting.${greetingKeyForHour(new Date().getHours())}`);
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [seenIds, setSeenIds] = useState<string[]>(initialSeenIds);
-
-  const notificationPrefs = notificationPrefsFromUser(user);
-  const visibleNotifications = notificationPrefs.inApp && notificationPrefs.activity ? notifications : [];
-  const showWelcome = notificationPrefs.inApp && notificationPrefs.welcome;
-  const notificationIds = [
-    ...(showWelcome ? [WELCOME_NOTIFICATION_ID] : []),
-    ...visibleNotifications.map((item) => item.id),
-  ];
-  const unreadCount = notificationIds.filter((id) => !seenIds.includes(id)).length;
-
-  const openNotifications = () => {
-    setNotificationsOpen(true);
-    if (!userId) return;
-    const next = [...new Set([...seenIds, ...notificationIds])];
-    setSeenIds(next);
-    writeSeenNotificationIds(userId, next);
-  };
 
   return (
     <div className="flex flex-col gap-2">
@@ -373,62 +417,9 @@ export function UserGreeting({
         </Typography>
         <div className="flex shrink-0 items-center gap-3">
           {presence ? <HomeGentleStreak presence={presence} /> : null}
-          {notificationPrefs.inApp ? (
-          <button
-            type="button"
-            aria-label={t('home.notifications')}
-            aria-haspopup="dialog"
-            aria-expanded={notificationsOpen}
-            className="relative inline-flex size-10 cursor-pointer items-center justify-center rounded-full text-foreground transition-colors hover:bg-foreground/10 focus-visible:bg-foreground/10 focus-visible:outline-none"
-            onClick={openNotifications}
-          >
-            <HugeiconsIcon icon={Notification01Icon} size={26} strokeWidth={1.75} />
-            {unreadCount > 0 ? (
-              <span
-                className="absolute top-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] leading-none font-medium text-white tabular-nums dark:bg-rose-400 dark:text-rose-950"
-                aria-hidden
-              >
-                {unreadCount > 9 ? '9+' : unreadCount}
-              </span>
-            ) : null}
-          </button>
-          ) : null}
+          <NotificationBell />
         </div>
       </div>
-      <Modal
-        isOpen={notificationsOpen}
-        onClose={() => setNotificationsOpen(false)}
-        title={t('home.notifications')}
-      >
-        <ul className="flex list-none flex-col gap-3 pl-0">
-          {showWelcome ? (
-            <li>
-              <Typography type="body-sm">{t('home.notificationsWelcome')}</Typography>
-            </li>
-          ) : null}
-          {notificationIds.length === 0 ? (
-            <li>
-              <Typography type="body-sm" color="muted">
-                {t('home.notificationsEmpty')}
-              </Typography>
-            </li>
-          ) : null}
-          {visibleNotifications.map((item) => (
-            <li key={item.id}>
-              <Link
-                href={item.href}
-                className="flex flex-col gap-0.5"
-                onClick={() => setNotificationsOpen(false)}
-              >
-                <Typography type="body-sm">{item.title}</Typography>
-                <Typography type="body-xs" color="muted">
-                  {item.detail}
-                </Typography>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Modal>
     </div>
   );
 }

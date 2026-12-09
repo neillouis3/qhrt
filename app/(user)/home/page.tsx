@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import HomePage, { type HomeDashboardData } from '@/components/user/HomePage';
-import UserPageShell from '@/components/layout/UserPageShell';
+import { HomeSkeleton } from '@/components/layout/PageSkeleton';
 import { useSession } from '@/hooks/useSession';
 
 export default function Home() {
@@ -32,11 +32,7 @@ export default function Home() {
 
   if (sessionLoading || !dashboardReady) {
     return (
-      <UserPageShell wide="75" transparentBg>
-        <div role="status" aria-live="polite" className="sr-only">
-          Loading home
-        </div>
-      </UserPageShell>
+      <HomeSkeleton />
     );
   }
 

@@ -30,7 +30,11 @@ export async function GET(request: NextRequest) {
 
   try {
     const [progressRes, submissionsRes, diaryRes] = await Promise.all([
-      db.from('user_progress').select('intake_completed').eq('user_id', userId).maybeSingle(),
+      db
+        .from('user_progress')
+        .select('intake_completed, presenting_concern')
+        .eq('user_id', userId)
+        .maybeSingle(),
       db
         .from('assessment_submissions')
         .select('id, created_at, assessment_id, assessments(slug, title)')
@@ -53,7 +57,7 @@ export async function GET(request: NextRequest) {
       return {
         id: row.id as string,
         slug: meta?.slug || '',
-        title: meta?.title || 'Assessment',
+        title: meta?.title || 'Questionnaire',
         created_at: row.created_at as string,
       };
     }).filter((row) => row.slug && row.slug !== 'program-readiness');
@@ -140,9 +144,13 @@ export async function GET(request: NextRequest) {
       console.error('[api/user/dashboard] modules:', moduleErr);
     }
 
+    const presentingConcern =
+      typeof progressRes.data?.presenting_concern === 'string'
+        ? progressRes.data.presenting_concern
+        : null;
     const next = pickHomeNext({
       intakeCompleted,
-      nextLesson: nextLessonHomeNext(modules),
+      nextLesson: nextLessonHomeNext(modules, { presentingConcern }),
       practiceTime: practiceTimeFromUser(userResult.user) || null,
     });
     const activity = buildHomeActivity({

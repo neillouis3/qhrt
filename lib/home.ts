@@ -1,9 +1,18 @@
 export type HomeNextKind = 'onboarding' | 'assessment' | 'practice';
 
+export interface HomeNextProgress {
+  done: number;
+  total: number;
+  moduleTitle: string;
+  chapterPosition?: number;
+}
+
 export interface HomeNext {
   kind: HomeNextKind;
   title: string;
   description: string;
+  reason?: string;
+  progress?: HomeNextProgress;
   cta: string;
   href: string;
 }
@@ -68,6 +77,7 @@ export function pickHomeNext({
 
 export function nextLessonHomeNext(
   modules: Array<{
+    slug?: string;
     title: string;
     description: string | null;
     displayOrder: number;
@@ -79,33 +89,49 @@ export function nextLessonHomeNext(
       href: string;
       completedAt: string | null;
     }>;
-  }>
+  }>,
+  options?: { presentingConcern?: string | null }
 ): HomeNext | null {
   const open = modules
     .filter((module) => module.access !== 'locked' && module.lessons.length > 0)
     .map((module) => ({
       module,
       done: module.lessons.filter((lesson) => lesson.completedAt).length,
+      total: module.lessons.length,
     }))
-    .filter((item) => item.done < item.module.lessons.length)
-    .sort((a, b) => a.module.displayOrder - b.module.displayOrder);
+    .filter((item) => item.done < item.total)
+    .sort((a, b) => Number(b.done > 0) - Number(a.done > 0) || a.module.displayOrder - b.module.displayOrder);
 
-  const continuing = [...open].sort((a, b) => Number(b.done > 0) - Number(a.done > 0))[0];
-  const ordered = [
-    ...open.filter((entry) => entry.done === 0 && entry.module !== continuing?.module),
-    ...open.filter((entry) => entry.done > 0 && entry.module !== continuing?.module),
-  ];
+  const concern = options?.presentingConcern?.trim().toLowerCase() ?? '';
 
-  for (const item of ordered) {
+  for (const item of open) {
     const lesson = item.module.lessons
       .slice()
       .sort((a, b) => a.position - b.position)
-      .find((entry) => !entry.completedAt && !entry.href.startsWith('/assessments/'));
+      .find((entry) => !entry.completedAt);
     if (!lesson) continue;
+    const matchesConcern =
+      concern.length > 0 &&
+      (`${item.module.title} ${item.module.description ?? ''}`).toLowerCase().includes(concern);
+    const reason =
+      item.done > 0
+        ? `Next chapter in ${item.module.title} — ${item.done} of ${item.total} done.`
+        : matchesConcern
+          ? `Matches your focus on ${options?.presentingConcern?.trim()}.`
+          : item.module.slug === 'qhrt-foundation'
+            ? 'Recommended starting module.'
+            : `First chapter in ${item.module.title}.`;
     return {
       kind: 'practice',
-      title: item.module.title,
-      description: lesson.title,
+      title: lesson.title,
+      description: `${item.module.title} · Chapter ${lesson.position}`,
+      reason,
+      progress: {
+        done: item.done,
+        total: item.total,
+        moduleTitle: item.module.title,
+        chapterPosition: lesson.position,
+      },
       cta: item.done > 0 ? 'Continue' : 'Start',
       href: lesson.href,
     };
@@ -120,6 +146,7 @@ export function idlePracticeNext(practiceTime?: string | null): HomeNext {
       kind: 'practice',
       title: 'A line for this morning',
       description: 'Write one note in your journal before the day gets loud.',
+      reason: 'Matched to your morning practice preference.',
       cta: 'Journal',
       href: '/journal',
     };
@@ -129,6 +156,7 @@ export function idlePracticeNext(practiceTime?: string | null): HomeNext {
       kind: 'practice',
       title: 'Explore a focus area',
       description: 'Open the module library and pick the next one to start.',
+      reason: 'Matched to your afternoon practice preference.',
       cta: 'Modules',
       href: '/lessons',
     };
@@ -137,6 +165,7 @@ export function idlePracticeNext(practiceTime?: string | null): HomeNext {
     kind: 'practice',
     title: 'A short practice',
     description: 'Pause, breathe, settle, or come back through your senses and muscles.',
+    reason: 'A quick reset between modules.',
     cta: 'Practice',
     href: '/practice',
   };

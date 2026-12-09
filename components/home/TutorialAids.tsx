@@ -25,16 +25,17 @@ export function TutorialAid({ id }: { id: TutorialStepId }) {
       {ICONS[id].map(([, attrs]) => {
         const closed = /z/i.test(attrs.d);
         const curved = attrs.d.includes('C');
+        const outline = closed && !curved;
         return (
           <path
             key={attrs.key}
             d={attrs.d}
-            stroke={closed || !curved ? tone.stroke : tone.fill}
+            stroke={outline || !curved ? tone.stroke : tone.fill}
             strokeWidth={1.5}
             strokeLinecap={attrs.strokeLinecap as 'round' | undefined}
             strokeLinejoin={attrs.strokeLinejoin as 'round' | undefined}
             fill={closed ? tone.fill : 'none'}
-            fillOpacity={closed ? 0.55 : undefined}
+            fillOpacity={closed ? (outline ? 0.22 : 0.55) : undefined}
           />
         );
       })}
