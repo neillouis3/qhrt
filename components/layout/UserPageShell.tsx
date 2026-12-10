@@ -62,10 +62,10 @@ export default function UserPageShell({
 
   return (
     <div
-      className={`flex flex-1 flex-col ${transparentBg ? 'bg-transparent' : 'bg-background'} ${align === 'center' ? 'items-center' : 'items-start'}`}
+      className={`flex min-w-0 flex-1 flex-col ${transparentBg ? 'bg-transparent' : 'bg-background'} ${align === 'center' ? 'items-center' : 'items-start'}`}
     >
       <div
-        className={`flex w-full flex-1 flex-col gap-10 px-6 py-12 ${align === 'start' ? startWidth : centeredWidth}`}
+        className={`flex w-full min-w-0 flex-1 flex-col gap-10 px-6 py-12 ${align === 'start' ? startWidth : centeredWidth}`}
       >
         {children}
       </div>

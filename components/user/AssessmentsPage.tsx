@@ -5,9 +5,17 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Dropdown, Input, Typography, buttonVariants } from '@heroui/react';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { ArrowDown01Icon, Cancel01Icon, Search01Icon, SquareLock02Icon } from '@hugeicons/core-free-icons';
+import {
+  ArrowDown01Icon,
+  ArrowRight01Icon,
+  Cancel01Icon,
+  CheckmarkCircle02Icon,
+  Search01Icon,
+  SquareLock02Icon,
+} from '@hugeicons/core-free-icons';
 import { usePricingModal } from '@/components/billing/PricingModal';
 import AppCard from '@/components/ui/AppCard';
+import ViewSwitch, { type ViewMode } from '@/components/ui/ViewSwitch';
 import CoverWash from '@/components/ui/CoverWash';
 import { AssessmentGridSkeleton } from '@/components/layout/PageSkeleton';
 import UserPageShell from '@/components/layout/UserPageShell';
@@ -23,6 +31,8 @@ const DEMO_LOCKED_MODULES: LearningModule[] = [
     description: 'Connection, conflict, and repair in ordinary days.',
     displayOrder: 90,
     isActive: true,
+    publishAt: null,
+    updatedAt: null,
     lessons: [],
     badge: { preset: 'star', imageUrl: null, updatedAt: null },
     access: 'locked',
@@ -34,6 +44,8 @@ const DEMO_LOCKED_MODULES: LearningModule[] = [
     description: 'Attention, distraction, and coming back to what you meant to do.',
     displayOrder: 91,
     isActive: true,
+    publishAt: null,
+    updatedAt: null,
     lessons: [],
     badge: { preset: 'star', imageUrl: null, updatedAt: null },
     access: 'locked',
@@ -45,6 +57,8 @@ const DEMO_LOCKED_MODULES: LearningModule[] = [
     description: 'Loss that stays nearby, and what you still carry.',
     displayOrder: 92,
     isActive: true,
+    publishAt: null,
+    updatedAt: null,
     lessons: [],
     badge: { preset: 'star', imageUrl: null, updatedAt: null },
     access: 'locked',
@@ -70,6 +84,16 @@ const SORTS = [
 type Scope = (typeof SCOPES)[number]['id'];
 type Status = (typeof STATUSES)[number]['id'];
 type Sort = (typeof SORTS)[number]['id'];
+
+const VIEW_KEY = 'qhrt.lessons.view';
+
+function readView(): ViewMode {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'cards';
+  } catch {
+    return 'cards';
+  }
+}
 
 function lessonLabel(module: LearningModule) {
   const count = module.lessons.length;
@@ -157,6 +181,71 @@ function LessonCard({ module, recommended = false }: { module: LearningModule; r
   );
 }
 
+function LessonRow({ module, recommended = false }: { module: LearningModule; recommended?: boolean }) {
+  const locked = module.access === 'locked';
+  const href = locked ? lessonsOfferPath(offerKeyForModule(module.slug)) : `/modules/${module.slug}`;
+
+  const progress = progressOf(module);
+  const finished = !locked && module.lessons.length > 0 && progress >= 1;
+
+  return (
+    <div className="flex items-center gap-4 rounded-2xl bg-default/30 p-3 pe-4">
+      <span
+        className={`relative size-14 shrink-0 overflow-hidden rounded-xl [&>div]:h-full ${locked ? 'opacity-60' : ''}`}
+      >
+        <CoverWash seed={module.slug} band />
+        {locked ? (
+          <span className="absolute inset-0 grid place-items-center text-foreground/70">
+            <HugeiconsIcon icon={SquareLock02Icon} size={18} strokeWidth={1.75} />
+          </span>
+        ) : null}
+      </span>
+
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className={`truncate text-[15px] font-medium tracking-tight ${locked ? 'text-muted' : ''}`}>
+            {module.title}
+          </span>
+          {recommended ? (
+            <span className="shrink-0 rounded-full bg-brand/10 px-2 py-0.5 text-xs text-brand">Recommended</span>
+          ) : null}
+        </div>
+        {module.description ? (
+          <span className="line-clamp-1 text-sm text-muted">{module.description}</span>
+        ) : null}
+      </div>
+
+      <div className="hidden w-28 shrink-0 flex-col gap-1.5 sm:flex">
+        {locked ? (
+          <span className="text-xs text-muted">Locked</span>
+        ) : finished ? (
+          <span className="flex items-center gap-1 text-xs text-brand">
+            <HugeiconsIcon icon={CheckmarkCircle02Icon} size={14} strokeWidth={1.75} />
+            Completed
+          </span>
+        ) : (
+          <>
+            <span className="text-xs tabular-nums text-muted">{lessonLabel(module)}</span>
+            <span className="h-1 overflow-hidden rounded-full bg-foreground/10">
+              <span className="block h-full rounded-full bg-brand" style={{ width: `${progress * 100}%` }} />
+            </span>
+          </>
+        )}
+      </div>
+
+      <Link
+        href={href}
+        className={`${buttonVariants({ size: 'sm', variant: locked ? 'outline' : 'primary' })} shrink-0 ${
+          locked ? 'opacity-70' : ''
+        }`}
+        aria-label={locked ? `${module.title} is not open yet. Continue to open it.` : undefined}
+      >
+        {locked ? 'Continue' : 'Open'}
+      </Link>
+    </div>
+  );
+}
+
 export default function AssessmentsPage() {
   const searchParams = useSearchParams();
   const openPricing = usePricingModal();
@@ -168,6 +257,11 @@ export default function AssessmentsPage() {
   const [scope, setScope] = useState<Scope>(() => (searchParams.get('view') === 'more' ? 'locked' : 'available'));
   const [statuses, setStatuses] = useState<Status[]>(['progress', 'done']);
   const [sort, setSort] = useState<Sort>('recommended');
+  const [view, setView] = useState<ViewMode>('cards');
+
+  useEffect(() => {
+    setView(readView());
+  }, []);
 
   const userId = session?.user.id;
 
@@ -229,6 +323,24 @@ export default function AssessmentsPage() {
   }, [catalog, listed]);
 
   const trimmed = query.trim().toLowerCase();
+  const upNext = useMemo(() => {
+    const open = modules
+      .filter((module) => module.access !== 'locked' && module.lessons.length > 0)
+      .map((module) => {
+        const done = module.lessons.filter((lesson) => lesson.completedAt).length;
+        const total = module.lessons.length;
+        const lesson = module.lessons
+          .slice()
+          .sort((a, b) => a.position - b.position)
+          .find((item) => !item.completedAt);
+        return { module, done, total, lesson };
+      })
+      .filter((item): item is { module: LearningModule; done: number; total: number; lesson: LearningModule['lessons'][number] } =>
+        Boolean(item.lesson) && item.done < item.total
+      )
+      .sort((a, b) => Number(b.done > 0) - Number(a.done > 0) || a.module.displayOrder - b.module.displayOrder);
+    return open[0] ?? null;
+  }, [modules]);
   const results = useMemo(() => {
     const list = listed.filter((module) => {
       if (matchesStatus(module, 'progress') && !statuses.includes('progress')) return false;
@@ -378,20 +490,73 @@ export default function AssessmentsPage() {
           </aside>
 
           <section className="flex min-w-0 flex-col gap-5">
-            <div className="flex items-baseline justify-between gap-4">
+            {upNext && !trimmed ? (
+              <Link
+                href={upNext.lesson.href}
+                className="group flex flex-col gap-3 rounded-2xl bg-default/30 p-4 transition-colors hover:bg-default/50 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                  <span className="text-sm text-muted">
+                    {upNext.done > 0
+                      ? `Up next in ${upNext.module.title}`
+                      : `Recommended start · ${upNext.module.title}`}
+                  </span>
+                  <span className="text-base font-medium">
+                    {`Chapter ${upNext.lesson.position}: ${upNext.lesson.title}`}
+                  </span>
+                  <span className="text-sm text-muted">
+                    {upNext.done > 0
+                      ? `You finished ${upNext.done} of ${upNext.total} chapters (${Math.round((upNext.done / upNext.total) * 100)}%).`
+                      : `First of ${upNext.total} ${upNext.total === 1 ? 'chapter' : 'chapters'} in this module.`}
+                  </span>
+                  <span className="mt-0.5 flex max-w-xs items-center gap-2">
+                    <span className="h-1 flex-1 overflow-hidden rounded-full bg-foreground/10">
+                      <span
+                        className="block h-full rounded-full bg-brand"
+                        style={{ width: `${Math.round((upNext.done / upNext.total) * 100)}%` }}
+                      />
+                    </span>
+                    <span className="shrink-0 text-xs text-muted tabular-nums">
+                      {upNext.done}/{upNext.total}
+                    </span>
+                  </span>
+                </div>
+                <span className={`${buttonVariants({ size: 'sm', variant: 'primary' })} w-fit shrink-0`}>
+                  {upNext.done > 0 ? 'Continue' : 'Start'}
+                  <HugeiconsIcon icon={ArrowRight01Icon} size={14} strokeWidth={1.75} />
+                </span>
+              </Link>
+            ) : null}
+            <div className="flex items-center justify-between gap-4">
               <Typography type="h5" weight="normal">
                 {filterLabel}
               </Typography>
-              <span className="text-sm text-muted tabular-nums">
-                {results.length} {results.length === 1 ? 'module' : 'modules'}
-              </span>
+              <ViewSwitch
+                value={view}
+                onChange={(next) => {
+                  setView(next);
+                  try {
+                    localStorage.setItem(VIEW_KEY, next);
+                  } catch {
+                    // Private mode or quota; the choice just isn't kept.
+                  }
+                }}
+              />
             </div>
             {results.length > 0 ? (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {results.map((module) => (
-                  <LessonCard key={module.id} module={module} recommended={module.id === recommendedId} />
-                ))}
-              </div>
+              view === 'list' ? (
+                <div className="flex flex-col gap-2">
+                  {results.map((module) => (
+                    <LessonRow key={module.id} module={module} recommended={module.id === recommendedId} />
+                  ))}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                  {results.map((module) => (
+                    <LessonCard key={module.id} module={module} recommended={module.id === recommendedId} />
+                  ))}
+                </div>
+              )
             ) : (
               <div className="flex flex-col items-start gap-3 py-10">
                 <Typography type="body-sm" color="muted">

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
+import { AssessmentGridSkeleton } from '@/components/layout/PageSkeleton';
 import LessonsPage from '@/components/user/LessonsPage';
 
 export const metadata: Metadata = {
@@ -8,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<AssessmentGridSkeleton />}>
       <LessonsPage />
     </Suspense>
   );

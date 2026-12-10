@@ -36,7 +36,7 @@ function SessionRowBones({ count = 3 }: { count?: number }) {
 export function AssessmentGridSkeleton() {
   return (
     <UserPageShell wide="75">
-      <div role="status" aria-label="Loading assessments" className="flex flex-col gap-10">
+      <div role="status" aria-label="Loading modules" className="flex flex-col gap-10">
         <HeaderBones />
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-12">
           <div className="hidden flex-col gap-2 lg:flex">
@@ -211,23 +211,38 @@ export function SettingsBodySkeleton() {
 
 export function DashboardBodySkeleton() {
   return (
-    <div className="flex flex-col gap-10">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div role="status" aria-label="Loading" className="flex w-full min-w-0 flex-col gap-6">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
         {Array.from({ length: 3 }, (_, index) => (
-          <AppCard key={index} className="flex flex-col gap-3 p-5">
+          <div key={index} className="flex min-w-0 flex-col gap-3 rounded-lg bg-default/30 p-4">
             <Skeleton className="h-3 w-24 rounded-lg" />
-            <Skeleton className="h-7 w-12 rounded-lg" />
-          </AppCard>
+            <Skeleton className="h-7 w-20 rounded-lg" />
+            <Skeleton className="h-3 w-32 max-w-full rounded-lg" />
+          </div>
         ))}
       </div>
-      <div className="flex flex-col gap-4">
-        {Array.from({ length: 2 }, (_, index) => (
-          <AppCard key={index} className="flex flex-col gap-3 p-5">
-            <Skeleton className="h-5 w-2/3 rounded-lg" />
-            <Skeleton className="h-3 w-full rounded-lg" />
-            <Skeleton className="h-3 w-4/5 rounded-lg" />
-          </AppCard>
-        ))}
+      <div className="grid grid-cols-1 gap-8 xl:grid-cols-12">
+        <div className="h-64 min-w-0 xl:col-span-3">
+          <Skeleton className="h-full w-full rounded-lg" />
+        </div>
+        <div className="h-64 min-w-0 xl:col-span-6">
+          <Skeleton className="h-full w-full rounded-lg" />
+        </div>
+        <div className="h-64 min-w-0 xl:col-span-3">
+          <Skeleton className="h-full w-full rounded-lg" />
+        </div>
+      </div>
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+        <div className="flex flex-col gap-3">
+          <Skeleton className="h-4 w-24 rounded-lg" />
+          <Skeleton className="h-8 w-full rounded-lg" />
+          <Skeleton className="h-8 w-full rounded-lg" />
+        </div>
+        <div className="flex flex-col gap-3">
+          <Skeleton className="h-4 w-24 rounded-lg" />
+          <Skeleton className="h-8 w-full rounded-lg" />
+          <Skeleton className="h-8 w-full rounded-lg" />
+        </div>
       </div>
     </div>
   );
@@ -235,7 +250,7 @@ export function DashboardBodySkeleton() {
 
 export function FocusContentSkeleton() {
   return (
-    <div role="status" aria-label="Loading session" className="flex flex-col gap-4">
+    <div role="status" aria-label="Loading session" className="flex w-full min-w-0 flex-col gap-4">
       <Skeleton className="h-5 w-3/4 rounded-lg" />
       <Skeleton className="h-4 w-full rounded-lg" />
       <Skeleton className="h-4 w-5/6 rounded-lg" />

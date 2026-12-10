@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button, Typography, buttonVariants } from '@heroui/react';
 import FocusSessionLayout from '@/components/layout/FocusSessionLayout';
+import { FocusContentSkeleton } from '@/components/layout/PageSkeleton';
 import ProgressNav from '@/components/session/ProgressNav';
 import { useSession } from '@/hooks/useSession';
 import type { GuideStep, LessonKind } from '@/lib/modules';
@@ -14,6 +15,7 @@ import PresentationDeck from '@/components/user/PresentationDeck';
 interface GuidePayload {
   module: { id: string; slug: string; title: string };
   lesson: { id: string; position: number; title: string; kind?: LessonKind; steps: GuideStep[] };
+  draft?: boolean;
 }
 
 export default function ModuleGuidePage({ slug, position }: { slug: string; position: number }) {
@@ -24,10 +26,13 @@ export default function ModuleGuidePage({ slug, position }: { slug: string; posi
   const [index, setIndex] = useState(0);
   const [finishing, setFinishing] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [preview, setPreview] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
-    void fetch(`/api/modules/${encodeURIComponent(slug)}/${position}`, { signal: controller.signal })
+    const isPreview = new URLSearchParams(window.location.search).get('preview') === '1';
+    setPreview(isPreview);
+    void fetch(`/api/modules/${encodeURIComponent(slug)}/${position}${isPreview ? '?preview=1' : ''}`, { signal: controller.signal })
       .then(async (res) => {
         const data = await res.json().catch(() => ({}));
         if (res.status === 403 && data.code === 'MODULE_LOCKED') {
@@ -55,6 +60,10 @@ export default function ModuleGuidePage({ slug, position }: { slug: string; posi
     setFinishing(true);
     setSaveError(null);
     try {
+      if (preview) {
+        router.push(payload ? `/modules/${payload.module.slug}` : '/content');
+        return;
+      }
       const res = await fetch(`/api/modules/${encodeURIComponent(slug)}/${position}`, { method: 'POST' });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -99,9 +108,7 @@ export default function ModuleGuidePage({ slug, position }: { slug: string; posi
   if (!payload || !step) {
     return (
       <FocusSessionLayout progress={progress} progressLabel="Module">
-        <Typography type="body-sm" color="muted">
-          Loading…
-        </Typography>
+        <FocusContentSkeleton />
       </FocusSessionLayout>
     );
   }
@@ -109,28 +116,28 @@ export default function ModuleGuidePage({ slug, position }: { slug: string; posi
   return (
     <FocusSessionLayout
       progressLabel={`${payload.module.title} · Chapter ${payload.lesson.position}`}
+      subtitle={preview || payload.draft ? 'Draft preview. Members cannot open this until it is published.' : undefined}
       progress={progress}
       leadingActions={
-        index === 0 ? (
+        <>
           <Link href={`/modules/${payload.module.slug}`} className={buttonVariants({ size: 'sm', variant: 'tertiary' })}>
             Leave
           </Link>
-        ) : (
-          <Button size="sm" variant="tertiary" onPress={() => setIndex((value) => Math.max(0, value - 1))}>
-            Back
-          </Button>
-        )
-      }
-      actions={
-        last ? (
-          <Button size="sm" variant="primary" isPending={finishing} isDisabled={finishing} onPress={() => void finish()}>
-            Done
-          </Button>
-        ) : (
-          <Button size="sm" variant="primary" onPress={() => setIndex((value) => value + 1)}>
-            Next
-          </Button>
-        )
+          {index > 0 ? (
+            <Button size="sm" variant="tertiary" onPress={() => setIndex((value) => Math.max(0, value - 1))}>
+              Back
+            </Button>
+          ) : null}
+          {last ? (
+            <Button size="sm" variant="primary" isPending={finishing} isDisabled={finishing} onPress={() => void finish()}>
+              Done
+            </Button>
+          ) : (
+            <Button size="sm" variant="primary" onPress={() => setIndex((value) => value + 1)}>
+              Next
+            </Button>
+          )}
+        </>
       }
     >
       <div className="flex flex-col gap-4">

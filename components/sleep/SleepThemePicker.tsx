@@ -3,8 +3,11 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Button, Typography, buttonVariants } from '@heroui/react';
+import { TextArea, Typography } from '@heroui/react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ArrowRight01Icon, Tick02Icon } from '@hugeicons/core-free-icons';
 import FocusSessionLayout from '@/components/layout/FocusSessionLayout';
+import { FocusNav, FocusPrimary } from '@/components/layout/FocusControls';
 import ProgressNav from '@/components/session/ProgressNav';
 type Clarifier = {
   id: string;
@@ -77,13 +80,17 @@ export default function SleepThemePicker({
     };
   }, [domain]);
 
+  const [step, setStep] = useState<'theme' | 'statement'>('theme');
+
   const theme = themes.find((item) => item.id === themeId) ?? null;
   const clarifier = theme?.clarifiers.find((item) => item.id === clarifierId) ?? null;
   const needsCustom = Boolean(clarifier?.allowsCustom || theme?.themeKey === 'OTHER' || theme?.themeKey === 'LT_OTHER');
-  const ready = Boolean(theme && clarifier && (!needsCustom || custom.trim()));
+  const ready = Boolean(theme && (!needsCustom || custom.trim()));
+  const hasStatementStep = Boolean(theme && (theme.clarifiers.length > 0 || needsCustom));
+  const onStatement = step === 'statement' && hasStatementStep;
 
   const begin = async () => {
-    if (!theme || !clarifier || saving) return;
+    if (!theme || saving) return;
     setSaving(true);
     setMessage('');
     try {
@@ -93,7 +100,7 @@ export default function SleepThemePicker({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           themeId: theme.id,
-          clarifierId: clarifier.id,
+          clarifierId: clarifier?.id,
           customClarifierText: needsCustom ? custom.trim() : '',
           locale: 'en',
           sourceModuleProgressId: lessonPath,
@@ -108,7 +115,7 @@ export default function SleepThemePicker({
           sourceDomain: domain,
           themeKey: theme.themeKey,
           themeSnapshot: theme.label,
-          clarifierSnapshot: needsCustom ? custom.trim() : clarifier.body,
+          clarifierSnapshot: needsCustom ? custom.trim() : (clarifier?.body ?? ''),
           customClarifierText: needsCustom ? custom.trim() : '',
           breathPhase: 'ask',
           ratings: [],
@@ -140,128 +147,157 @@ export default function SleepThemePicker({
           id: 'theme',
           index: '1',
           label: 'Choose a theme',
-          status: theme ? 'complete' : 'current',
+          status: onStatement ? 'complete' : 'current',
         },
         {
           id: 'statement',
           index: '2',
           label: 'Clarifying statement',
-          status: theme ? 'current' : 'upcoming',
+          status: onStatement ? 'current' : 'upcoming',
         },
       ]}
       onSelect={(id) => {
-        if (id === 'theme') {
-          setThemeId('');
-          setClarifierId('');
-          setCustom('');
-        }
+        if (id === 'theme') setStep('theme');
+        if (id === 'statement' && hasStatementStep) setStep('statement');
       }}
     />
   );
 
   return (
     <FocusSessionLayout
+      wide
       progressLabel={eyebrow}
       progress={progress}
-      leadingActions={
-        theme ? (
-          <Button
-            size="sm"
-            variant="tertiary"
-            onPress={() => {
-              setThemeId('');
-              setClarifierId('');
-              setCustom('');
-            }}
-          >
-            Back
-          </Button>
-        ) : (
-          <Link href={lessonPath} className={buttonVariants({ size: 'sm', variant: 'tertiary' })}>
-            Leave
-          </Link>
-        )
-      }
       actions={
-        theme ? (
-          <Button size="sm" variant="primary" isDisabled={!ready || saving} onPress={() => void begin()}>
-            Begin Guided QHRT Reflection
-          </Button>
-        ) : null
+        <FocusNav
+          leaveHref={lessonPath}
+          onBack={onStatement ? () => setStep('theme') : undefined}
+          primary={
+            !theme ? null : hasStatementStep && !onStatement ? (
+              <FocusPrimary label="Continue" onPress={() => setStep('statement')} />
+            ) : (
+              <FocusPrimary
+                label="Begin Guided QHRT Reflection"
+                isDisabled={!ready}
+                isPending={saving}
+                onPress={() => void begin()}
+              />
+            )
+          }
+        />
       }
     >
       <div className="flex flex-col gap-8">
-      <div className="flex flex-col gap-3">
-        <Typography type="body-xs" color="muted">
-          {eyebrow}
-        </Typography>
-        <Typography type="h1" weight="normal">
-          {heading}
-        </Typography>
-        <Typography type="body-sm" color="muted">
-          {intro}
-        </Typography>
-      </div>
-
-      {sessions.some((item) => item.status === 'ACTIVE') ? (
-        <div className="flex flex-col gap-2">
-          <Typography type="body">Open reflections</Typography>
-          {sessions
-            .filter((item) => item.status === 'ACTIVE')
-            .map((item) => (
-              <Link key={item.id} href={`/reflection?session=${item.id}`} className="text-sm underline-offset-4 hover:underline">
-                Return to {item.themeSnapshot}
-              </Link>
-            ))}
+        <div className="flex max-w-2xl flex-col gap-3">
+          <Typography type="body-xs" color="muted">
+            {eyebrow}
+          </Typography>
+          <Typography type="h1" weight="normal">
+            {onStatement ? 'Add a clarifying statement' : heading}
+          </Typography>
+          <Typography type="body-sm" color="muted">
+            {onStatement
+              ? `Optional. Pick the one that fits ${theme?.label} best for you, or begin without one.`
+              : intro}
+          </Typography>
         </div>
-      ) : null}
 
-      {loading ? <Typography type="body-sm" color="muted">Loading themes…</Typography> : null}
-      {message ? <Typography type="body-sm" color="muted">{message}</Typography> : null}
-
-      <div className="flex flex-col gap-2">
-        {themes.map((item) => (
-          <label key={item.id} className="flex items-start gap-3 text-sm">
-            <input
-              type="radio"
-              name="theme"
-              checked={themeId === item.id}
-              onChange={() => {
-                setThemeId(item.id);
-                setClarifierId('');
-                setCustom('');
-              }}
-            />
-            <span>{item.label}</span>
-          </label>
-        ))}
-      </div>
-
-      {theme ? (
-        <div className="flex flex-col gap-3">
-          <Typography type="body">Clarifying statement</Typography>
-          {theme.clarifiers.map((item) => (
-            <label key={item.id} className="flex items-start gap-3 text-sm">
-              <input
-                type="radio"
-                name="clarifier"
-                checked={clarifierId === item.id}
-                onChange={() => setClarifierId(item.id)}
-              />
-              <span>{item.body}</span>
-            </label>
+        {onStatement ? null : sessions
+          .filter((item) => item.status === 'ACTIVE')
+          .map((item) => (
+            <Link
+              key={item.id}
+              href={`/reflection?session=${item.id}`}
+              className="group flex items-center gap-4 rounded-2xl bg-brand/10 px-4 py-3 transition-colors hover:bg-brand/15"
+            >
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="text-xs text-muted">You have a reflection in progress</span>
+                <span className="truncate text-sm font-medium">{item.themeSnapshot}</span>
+              </span>
+              <span className="flex shrink-0 items-center gap-1 text-sm text-brand">
+                Continue
+                <HugeiconsIcon
+                  icon={ArrowRight01Icon}
+                  size={16}
+                  strokeWidth={1.75}
+                  className="transition-transform group-hover:translate-x-0.5"
+                />
+              </span>
+            </Link>
           ))}
-          {needsCustom ? (
-            <textarea
-              className="min-h-24 rounded-md border border-foreground/15 bg-transparent px-3 py-2 text-sm"
-              value={custom}
-              onChange={(event) => setCustom(event.target.value)}
-              placeholder="Write the statement that fits"
-            />
-          ) : null}
-        </div>
-      ) : null}
+
+        {loading ? <Typography type="body-sm" color="muted">Loading themes…</Typography> : null}
+        {message ? <Typography type="body-sm" color="muted">{message}</Typography> : null}
+
+        {!onStatement && themes.length > 0 ? (
+          <div role="radiogroup" aria-label="Themes" className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {themes.map((item) => (
+              <OptionTile
+                key={item.id}
+                label={item.label}
+                selected={themeId === item.id}
+                onSelect={() => {
+                  setThemeId(themeId === item.id ? '' : item.id);
+                  setClarifierId('');
+                  setCustom('');
+                }}
+              />
+            ))}
+          </div>
+        ) : null}
+
+        {onStatement && theme ? (
+          <div className="flex flex-col gap-3">
+            <div role="radiogroup" aria-label="Clarifying statement" className="grid gap-2">
+              {theme.clarifiers.map((item) => (
+                <OptionTile
+                  key={item.id}
+                  label={item.body}
+                  selected={clarifierId === item.id}
+                  onSelect={() => {
+                    const next = clarifierId === item.id ? '' : item.id;
+                    setClarifierId(next);
+                    if (!next) setCustom('');
+                  }}
+                />
+              ))}
+            </div>
+            {needsCustom ? (
+              <TextArea
+                fullWidth
+                rows={4}
+                aria-label="Your statement"
+                value={custom}
+                onChange={(event) => setCustom(event.target.value)}
+                placeholder="Write the statement that fits"
+              />
+            ) : null}
+          </div>
+        ) : null}
       </div>
     </FocusSessionLayout>
+  );
+}
+
+function OptionTile({ label, selected, onSelect }: { label: string; selected: boolean; onSelect: () => void }) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      onClick={onSelect}
+      className={`flex items-center gap-3 rounded-xl px-3.5 py-3 text-left text-sm transition-colors duration-200 ${
+        selected ? 'bg-brand/12 text-foreground ring-1 ring-brand/60' : 'bg-default/25 hover:bg-default/45'
+      }`}
+    >
+      <span
+        className={`grid size-4.5 shrink-0 place-items-center rounded-full transition-colors ${
+          selected ? 'bg-brand text-background' : 'ring-1 ring-foreground/25'
+        }`}
+      >
+        {selected ? <HugeiconsIcon icon={Tick02Icon} size={11} strokeWidth={3} /> : null}
+      </span>
+      <span className={selected ? 'font-medium' : ''}>{label}</span>
+    </button>
   );
 }

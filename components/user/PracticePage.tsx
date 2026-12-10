@@ -1,12 +1,13 @@
 'use client';
 
-import { useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { Dropdown, Input, Typography, buttonVariants } from '@heroui/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowDown01Icon, Cancel01Icon, Search01Icon } from '@hugeicons/core-free-icons';
 import AppCard from '@/components/ui/AppCard';
 import CoverWash from '@/components/ui/CoverWash';
+import ViewSwitch, { type ViewMode } from '@/components/ui/ViewSwitch';
 import UserPageShell from '@/components/layout/UserPageShell';
 import { useSession } from '@/hooks/useSession';
 import {
@@ -49,6 +50,45 @@ function matchesFilter(practice: PracticeItem, filter: Filter) {
   return practice.need === filter;
 }
 
+const VIEW_KEY = 'qhrt.lessons.view';
+
+function readView(): ViewMode {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'cards';
+  } catch {
+    return 'cards';
+  }
+}
+
+function PracticeRow({ practice, recommended = false }: { practice: PracticeItem; recommended?: boolean }) {
+  return (
+    <div className="flex items-center gap-4 rounded-2xl bg-default/30 p-3 pe-4">
+      <span className="relative size-14 shrink-0 overflow-hidden rounded-xl [&>div]:h-full">
+        <CoverWash seed={practice.id} band />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="truncate text-[15px] font-medium tracking-tight">{practice.title}</span>
+          {recommended ? (
+            <span className="shrink-0 rounded-full bg-brand/10 px-2 py-0.5 text-xs text-brand">Recommended</span>
+          ) : null}
+        </div>
+        <span className="line-clamp-1 text-sm text-muted">{practice.cue}</span>
+      </div>
+      <span className="hidden w-16 shrink-0 text-xs tabular-nums text-muted sm:block">
+        {minutesLabel(practice.minutes)}
+      </span>
+      <Link
+        href={practice.href}
+        onClick={() => rememberPractice(practice.id)}
+        className={`${buttonVariants({ size: 'sm', variant: 'primary' })} shrink-0`}
+      >
+        Start
+      </Link>
+    </div>
+  );
+}
+
 function PracticeCard({ practice, recommended = false }: { practice: PracticeItem; recommended?: boolean }) {
   return (
     <AppCard className="flex h-full flex-col overflow-hidden p-0">
@@ -88,6 +128,11 @@ export default function PracticePage() {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [sort, setSort] = useState<Sort>('recommended');
+  const [view, setView] = useState<ViewMode>('cards');
+
+  useEffect(() => {
+    setView(readView());
+  }, []);
 
   const practiceTime = practiceTimeFromUser(session?.user) || null;
   const suggested = practiceById(suggestedPracticeId(practiceTime, hour)) ?? PRACTICE_CATALOG[1];
@@ -224,20 +269,45 @@ export default function PracticePage() {
               <Typography type="h5" weight="normal">
                 {filterLabel}
               </Typography>
-              <span className="text-sm text-muted tabular-nums">
-                {results.length} {results.length === 1 ? 'practice' : 'practices'}
-              </span>
+              <div className="flex items-center gap-4">
+                <span className="text-sm text-muted tabular-nums">
+                  {results.length} {results.length === 1 ? 'practice' : 'practices'}
+                </span>
+                <ViewSwitch
+                  value={view}
+                  onChange={(next) => {
+                    setView(next);
+                    try {
+                      localStorage.setItem(VIEW_KEY, next);
+                    } catch {
+                      // Private mode or quota; the choice just isn't kept.
+                    }
+                  }}
+                />
+              </div>
             </div>
             {results.length > 0 ? (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {results.map((practice) => (
-                  <PracticeCard
-                    key={practice.id}
-                    practice={practice}
-                    recommended={practice.id === suggested.id}
-                  />
-                ))}
-              </div>
+              view === 'list' ? (
+                <div className="flex flex-col gap-2">
+                  {results.map((practice) => (
+                    <PracticeRow
+                      key={practice.id}
+                      practice={practice}
+                      recommended={practice.id === suggested.id}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                  {results.map((practice) => (
+                    <PracticeCard
+                      key={practice.id}
+                      practice={practice}
+                      recommended={practice.id === suggested.id}
+                    />
+                  ))}
+                </div>
+              )
             ) : (
               <div className="flex flex-col items-start gap-3 py-10">
                 <Typography type="body-sm" color="muted">

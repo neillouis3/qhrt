@@ -1,16 +1,19 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Button, Typography, buttonVariants } from '@heroui/react';
+import { Typography } from '@heroui/react';
+import { PauseIcon, PlayIcon, ReplayIcon } from '@hugeicons/core-free-icons';
 import FocusSessionLayout from '@/components/layout/FocusSessionLayout';
+import { FocusIconButton, FocusNav, FocusPrimary } from '@/components/layout/FocusControls';
 import ProgressNav from '@/components/session/ProgressNav';
+import { speakInBrowser } from '@/lib/browserSpeech';
 import { isReflectionLesson, type GuideStep } from '@/lib/modules';
 import {
   NEXT_STEPS,
   OBSERVATION_OUTCOMES,
   PERSONAL_TIME_STATEMENTS,
+  REFLECTION_SCREENS,
   reflectionLessonPath,
   reflectionThemePath,
   cleanReflectionField,
@@ -25,21 +28,6 @@ import {
 } from '@/lib/reflection';
 
 type BreathPhase = 'ask' | 'breathe' | 'zero';
-
-const REFLECTION_NAV = [
-  ['reflection-selected', 'Guided QHRT Reflection'],
-  ['reflection-evening', 'Picture One Specific Evening'],
-  ['reflection-morning', 'Picture the Following Morning'],
-  ['reflection-frustration', 'Hold Only the Morning Picture'],
-  ['reflection-breathing', 'Keep the Morning Picture in Mind'],
-  ['reflection-rerate', 'What Do You Notice Now?'],
-  ['reflection-evening-return', 'Look at the Evening Picture Again'],
-  ['reflection-morning-return', 'Look at the Morning Picture Again'],
-  ['reflection-perspective', 'What Fits the Pictures Now?'],
-  ['reflection-daily-life', 'Notice What Happens Naturally'],
-  ['reflection-noticed', 'What Did You Notice?'],
-  ['reflection-next', 'Your QHRT Reflection Is Complete'],
-] as const;
 
 type ContinueAction = { label: string; onPress: () => void; disabled?: boolean };
 
@@ -98,19 +86,6 @@ type SessionPayload = {
   nextStep: string;
 };
 
-function speakInBrowser(text: string, onend: () => void) {
-  if (typeof window === 'undefined' || !window.speechSynthesis) {
-    onend();
-    return;
-  }
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.rate = 0.84;
-  utterance.pitch = 0.95;
-  utterance.onend = onend;
-  utterance.onerror = onend;
-  window.speechSynthesis.speak(utterance);
-}
 
 function BreathRhythm({ paused }: { paused: boolean }) {
   const [phase, setPhase] = useState<'inhale' | 'exhale'>('inhale');
@@ -326,8 +301,8 @@ export default function ReflectionExperience({ sessionId }: { sessionId: string 
   const playCue = useCallback(
     (cue: ReflectionCue) => {
       const spokenTheme = cleanReflectionField(theme);
-      const spokenStatement = cleanReflectionField(statement);
-      if (!spokenTheme || !spokenStatement) return Promise.resolve();
+      const spokenStatement = cleanReflectionField(statement) || spokenTheme;
+      if (!spokenTheme) return Promise.resolve();
       const token = playToken.current + 1;
       playToken.current = token;
       setSpeaking(true);
@@ -368,11 +343,19 @@ export default function ReflectionExperience({ sessionId }: { sessionId: string 
               audio.src = url;
               audio.onended = finish;
               audio.playbackRate = 1;
-              await audio.play();
-              if (pausedRef.current) audio.pause();
+              try {
+                await audio.play();
+                if (pausedRef.current) audio.pause();
+              } catch {
+                setVoiceNote('The selected voice is ready — continue and it will play on the next step.');
+                finish();
+              }
               return;
             }
-            if (response.status === 204) setVoiceNote('Voice is not available right now. You can still read and continue.');
+            if (response.status === 204) {
+              speakInBrowser(fallback, 0.84, finish);
+              return;
+            }
           } catch {
             setVoiceNote('Voice could not play. You can still read and continue.');
           }
@@ -380,7 +363,8 @@ export default function ReflectionExperience({ sessionId }: { sessionId: string 
             resolve();
             return;
           }
-          speakInBrowser(fallback, finish);
+          setSpeaking(false);
+          resolve();
         })();
       });
     },
@@ -499,7 +483,7 @@ export default function ReflectionExperience({ sessionId }: { sessionId: string 
 
   const progress = (
     <ProgressNav
-      items={REFLECTION_NAV.map(([key, fallback], index) => ({
+      items={REFLECTION_SCREENS.map(({ key, name: fallback }, index) => ({
         id: String(index + 1),
         index: String(index + 1),
         label: script.find((item) => item.key === key)?.title || fallback,
@@ -529,55 +513,56 @@ export default function ReflectionExperience({ sessionId }: { sessionId: string 
         progressLabel="Guided QHRT Reflection"
         progress={progress}
         leadingActions={
-          missing ? (
-            <Link href={themesHref} className={buttonVariants({ size: 'sm', variant: 'tertiary' })}>
-              Leave
-            </Link>
-          ) : loaded && screen <= 1 ? (
-            <Button size="sm" variant="tertiary" onPress={() => void leave(lessonHref, place())}>
-              Leave
-            </Button>
-          ) : loaded ? (
-            <Button
-              size="sm"
-              variant="tertiary"
-              onPress={() => {
-                if (screen === 6 && breathPhase !== 'ask') {
-                  stopVoice();
-                  setRating(null);
-                  setBreathPhase('ask');
-                  void persist({ ...place(), state: 'RERATE', breathPhase: 'ask' });
-                  return;
-                }
-                go(Math.max(1, screen - 1));
-              }}
-            >
-              Back
-            </Button>
-          ) : null
-        }
-        actions={
           loaded && action ? (
-            <>
-              <Button size="sm" variant="ghost" onPress={() => setBreathPaused((current) => !current)}>
-                {breathPaused ? 'Resume' : 'Pause'}
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
+            <div className="flex flex-wrap items-center gap-2">
+              <FocusIconButton
+                label={breathPaused ? 'Resume' : 'Pause'}
+                icon={breathPaused ? PlayIcon : PauseIcon}
+                onPress={() => setBreathPaused((current) => !current)}
+              />
+              <FocusIconButton
+                label="Replay"
+                icon={ReplayIcon}
                 isDisabled={speaking && !breathPaused}
                 onPress={() => {
                   setBreathPaused(false);
                   const cue = reflectionCue(screen, breathPhase);
                   if (cue) void playCue(cue);
                 }}
-              >
-                Replay
-              </Button>
-              <Button size="sm" variant="primary" isDisabled={action.disabled || locked} onPress={action.onPress}>
-                {action.label}
-              </Button>
-            </>
+              />
+            </div>
+          ) : null
+        }
+        actions={
+          missing ? (
+            <FocusNav leaveHref={themesHref} />
+          ) : loaded ? (
+            <FocusNav
+              onLeave={() => void leave(lessonHref, place())}
+              onBack={
+                screen > 1
+                  ? () => {
+                      if (screen === 6 && breathPhase !== 'ask') {
+                        stopVoice();
+                        setRating(null);
+                        setBreathPhase('ask');
+                        void persist({ ...place(), state: 'RERATE', breathPhase: 'ask' });
+                        return;
+                      }
+                      go(Math.max(1, screen - 1));
+                    }
+                  : undefined
+              }
+              primary={
+                action ? (
+                  <FocusPrimary
+                    label={action.label}
+                    isDisabled={action.disabled || locked}
+                    onPress={action.onPress}
+                  />
+                ) : null
+              }
+            />
           ) : null
         }
       >
@@ -632,7 +617,7 @@ export default function ReflectionExperience({ sessionId }: { sessionId: string 
           ]}
         />
         <Typography type="body">Your selected theme: {theme}</Typography>
-        <Typography type="body-sm" color="muted">You selected: {statement}</Typography>
+        {statement ? <Typography type="body-sm" color="muted">You selected: {statement}</Typography> : null}
         {controls(() => go(2), button('reflection-selected', 'Begin Guided Reflection'))}
       </>,
       'screen-1'

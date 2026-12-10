@@ -98,7 +98,7 @@ function ChapterRow({ item, upNext }: { item: PathItem; upNext: boolean }) {
         <span className="sr-only">
           {`Chapter ${item.position}${item.completed ? ', completed' : upNext ? ', up next' : item.ready ? '' : ', not released yet'}: `}
         </span>
-        <span className={`truncate text-[15px] ${item.ready ? '' : 'text-muted'}`}>{item.title}</span>
+        <span className={`truncate text-sm font-medium ${item.ready ? '' : 'text-muted'}`}>{item.title}</span>
         {subtitle ? <span className="truncate text-sm text-muted">{subtitle}</span> : null}
       </div>
       {item.minutes ? (
@@ -201,7 +201,7 @@ function NextModuleRow({ module }: { module: LearningModule }) {
           )}
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="truncate text-[15px]">{module.title}</span>
+          <span className="truncate text-sm font-medium">{module.title}</span>
           {module.description ? <span className="line-clamp-1 text-sm text-muted">{module.description}</span> : null}
           <span className="text-xs text-muted tabular-nums">
             {done > 0 ? `${done} of ${total} chapters done` : `${total} ${total === 1 ? 'chapter' : 'chapters'}`}
@@ -302,7 +302,7 @@ export default function ModuleDetailPage({ slug }: { slug: string }) {
                     {module.title}
                   </Typography>
                   {module.description ? (
-                    <Typography type="body" className={cover ? 'text-neutral-600' : 'text-muted'}>
+                    <Typography type="body-sm" className={cover ? 'text-neutral-600' : 'text-muted'}>
                       {module.description}
                     </Typography>
                   ) : null}
@@ -380,7 +380,7 @@ export default function ModuleDetailPage({ slug }: { slug: string }) {
                           className="group flex flex-col gap-1.5 rounded-2xl bg-default/30 p-4 transition-colors hover:bg-default/50"
                         >
                           <span className="flex items-center justify-between gap-2">
-                            <span className="text-[15px]">{practice.title}</span>
+                            <span className="text-sm font-medium">{practice.title}</span>
                             <span className="flex items-center gap-1 text-xs text-muted tabular-nums">
                               <HugeiconsIcon icon={Clock01Icon} size={13} strokeWidth={1.5} />
                               {practice.minutes} min
