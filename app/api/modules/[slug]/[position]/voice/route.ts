@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server';
 import { requireUser } from '@/lib/adminAuth';
 import { apiError, schemaMissingResponse } from '@/lib/apiError';
 import { canOpenModule, cookiesFromRequest, lockedModuleResponse } from '@/lib/billing/access';
-import { isPlayableLesson, loadModule, speechFromSlide } from '@/lib/modules';
+import { isPlayableLesson, loadModule, looksLikePresentation, speechFromSlide } from '@/lib/modules';
 import { rateLimit } from '@/lib/rateLimiter';
 import { synthesizeSpeech, VOICE_BUCKET_UNAVAILABLE } from '@/lib/voiceover';
 
@@ -31,14 +31,15 @@ export async function GET(
     const lesson = result.module.lessons.find(
       (item) => item.position === Number(position) && isPlayableLesson(item.kind)
     );
-    if (!lesson || lesson.kind !== 'presentation') {
+    if (!lesson || (lesson.kind !== 'presentation' && !looksLikePresentation(lesson.steps))) {
       return NextResponse.json({ error: 'Introduction not found.' }, { status: 404 });
     }
     const slide = lesson.steps[slideIndex];
     if (!slide) return NextResponse.json({ error: 'Slide not found.' }, { status: 404 });
 
     const spoken = speechFromSlide(slide);
-    const audio = await synthesizeSpeech(spoken);
+    const pace = request.nextUrl.searchParams.get('pace') === 'slow' ? 'slow' : undefined;
+    const audio = await synthesizeSpeech(spoken, { pace });
     if ('error' in audio) {
       if (audio.status === 204 || audio.error === VOICE_BUCKET_UNAVAILABLE) {
         return new NextResponse(null, { status: 204 });
