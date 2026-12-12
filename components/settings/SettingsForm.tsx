@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -11,6 +11,9 @@ import {
   TextField,
   Typography,
 } from '@heroui/react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { HelpCircleIcon, Moon02Icon, SecurityLockIcon, Sun03Icon } from '@hugeicons/core-free-icons';
+import type { IconSvgElement } from '@hugeicons/react';
 import { useTheme } from 'next-themes';
 import { useSession, clearSessionCache, logoutOnClient } from '@/hooks/useSession';
 import { namePartsFromUser } from '@/lib/userName';
@@ -20,6 +23,7 @@ import UserAvatar from '@/components/ui/UserAvatar';
 import {
   assessmentLayoutFromUser,
   homeCheckInFromUser,
+  emailPrefsFromUser,
   notificationPrefsFromUser,
   practiceTimeFromUser,
   pronounsFromUser,
@@ -27,12 +31,15 @@ import {
 } from '@/lib/userSettings';
 import { ONBOARDING_PRACTICE_TIMES, ONBOARDING_PRONOUNS } from '@/lib/onboarding';
 import CrisisResources from '@/components/ui/CrisisResources';
+import AskSupportForm from '@/components/user/AskSupportForm';
 import FieldSelect from '@/components/ui/FieldSelect';
 import SettingsNav, { isSettingsTab, useSettingsNavKey, type SettingsTab } from '@/components/settings/SettingsNav';
 import { ChangePasswordModal, DeleteAccountModal } from '@/components/settings/SettingsAccountModals';
+import SettingsDevices from '@/components/settings/SettingsDevices';
+import SettingsBilling from '@/components/settings/SettingsBilling';
+import { ChoosePhotoModal } from '@/components/settings/ChoosePhotoModal';
 import { SettingsBodySkeleton } from '@/components/layout/PageSkeleton';
 import { useLocale } from '@/context/LocaleContext';
-import { LOCALE_OPTIONS, type AppLocale } from '@/lib/locale';
 
 function SettingsPageShell({ children }: { children: ReactNode }) {
   return (
@@ -60,9 +67,7 @@ function SettingsPageShellBody({ children }: { children: ReactNode }) {
 function SettingsPageHeader({ title, subtitle }: { title: string; subtitle: string }) {
   return (
     <header className="flex flex-col gap-1 pb-2">
-      <Typography type="h3" weight="normal">
-        {title}
-      </Typography>
+      <Typography type="h3">{title}</Typography>
       <Typography type="body-sm" color="muted">
         {subtitle}
       </Typography>
@@ -70,13 +75,28 @@ function SettingsPageHeader({ title, subtitle }: { title: string; subtitle: stri
   );
 }
 
-function SettingsSection({ title, children }: { title: string; children: ReactNode }) {
+function SettingsSection({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description?: string;
+  children: ReactNode;
+}) {
   return (
-    <section className="flex flex-col">
-      <Typography type="body-sm" className="py-3">
-        {title}
-      </Typography>
-      <div className="flex flex-col">{children}</div>
+    <section className="grid gap-4 border-t border-border pt-8 xl:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] xl:gap-10">
+      <div className="flex flex-col gap-1">
+        <Typography type="body" className="font-medium">
+          {title}
+        </Typography>
+        {description ? (
+          <Typography type="body-sm" color="muted">
+            {description}
+          </Typography>
+        ) : null}
+      </div>
+      <div className="flex min-w-0 flex-col rounded-2xl bg-default/25 px-4">{children}</div>
     </section>
   );
 }
@@ -84,24 +104,112 @@ function SettingsSection({ title, children }: { title: string; children: ReactNo
 function SettingRow({
   label,
   description,
+  badge,
   children,
 }: {
   label: string;
   description?: string;
-  children: React.ReactNode;
+  badge?: string;
+  children?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-10">
+    <div className="flex flex-col gap-3 border-t border-border py-4 first:border-t-0 sm:flex-row sm:items-center sm:justify-between sm:gap-10">
       <div className="min-w-0 flex-1">
-        <Typography type="body-sm">{label}</Typography>
+        <div className="flex flex-wrap items-center gap-2">
+          <Typography type="body-sm" className="font-medium">
+            {label}
+          </Typography>
+          {badge ? (
+            <span className="rounded-full bg-brand/15 px-2 py-0.5 text-[11px] leading-4 text-brand">
+              {badge}
+            </span>
+          ) : null}
+        </div>
         {description ? (
-          <Typography type="body-xs" color="muted" className="mt-0.5">
+          <Typography type="body-sm" color="muted" className="mt-0.5">
             {description}
           </Typography>
         ) : null}
       </div>
-      <div className="shrink-0 sm:flex sm:w-56 sm:justify-end">{children}</div>
+      {children ? <div className="shrink-0 sm:flex sm:w-56 sm:justify-end">{children}</div> : null}
     </div>
+  );
+}
+
+function PlaceholderSwitch({ label }: { label: string }) {
+  return (
+    <Switch aria-label={label} isSelected={false} isDisabled>
+      <Switch.Content>
+        <Switch.Control>
+          <Switch.Thumb />
+        </Switch.Control>
+      </Switch.Content>
+    </Switch>
+  );
+}
+
+function ThemePreview({ dark }: { dark: boolean }) {
+  return (
+    <div
+      className={`overflow-hidden rounded-lg border ${
+        dark ? 'border-white/10 bg-[#1c1f1d] text-white' : 'border-black/10 bg-[#f4f6f5] text-neutral-800'
+      }`}
+    >
+      <div className={`flex h-7 items-center gap-1.5 px-2 ${dark ? 'bg-[#141716]' : 'bg-white'}`}>
+        <span className={`h-1.5 w-8 rounded-full ${dark ? 'bg-white/20' : 'bg-black/10'}`} />
+        <span className={`h-1.5 w-6 rounded-full ${dark ? 'bg-white/15' : 'bg-black/8'}`} />
+        <span className={`h-1.5 w-10 rounded-full ${dark ? 'bg-white/15' : 'bg-black/8'}`} />
+      </div>
+      <div className="flex gap-2 p-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <span className={`h-1.5 w-16 rounded-full ${dark ? 'bg-white/15' : 'bg-black/10'}`} />
+          <span className="h-2 w-full rounded-full bg-brand/70" />
+          <span className={`h-8 rounded-md ${dark ? 'bg-white/8' : 'bg-white'}`} />
+        </div>
+        <span className={`h-10 w-8 shrink-0 rounded-md ${dark ? 'bg-white/10' : 'bg-white'}`} />
+      </div>
+    </div>
+  );
+}
+
+function ThemeCard({
+  icon,
+  title,
+  description,
+  caption,
+  dark,
+  active,
+  activeLabel,
+  onSelect,
+}: {
+  icon: IconSvgElement;
+  title: string;
+  description: string;
+  caption: string;
+  dark: boolean;
+  active: boolean;
+  activeLabel: string;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      className={`flex flex-col gap-3 rounded-xl border p-4 text-left transition-colors ${
+        active ? 'border-brand bg-brand/10' : 'border-border hover:bg-default/30'
+      }`}
+    >
+      <div className="flex items-center gap-2">
+        <HugeiconsIcon icon={icon} size={16} strokeWidth={1.5} />
+        <span className="min-w-0 flex-1 text-sm">{title}</span>
+        {active ? (
+          <span className="rounded-full bg-brand/15 px-2 py-0.5 text-[11px] leading-4 text-brand">{activeLabel}</span>
+        ) : null}
+      </div>
+      <p className="text-xs leading-5 text-muted">{description}</p>
+      <ThemePreview dark={dark} />
+      <span className="text-xs text-muted">{caption}</span>
+    </button>
   );
 }
 
@@ -125,8 +233,8 @@ function SettingsFormBody() {
   const activeTab: SettingsTab = isSettingsTab(tabParam) ? tabParam : 'profile';
 
   const { session, loading: sessionLoading, invalidate } = useSession();
-  const { locale, setLocale, t } = useLocale();
-  const { theme, setTheme } = useTheme();
+  const { t } = useLocale();
+  const { theme, resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -136,6 +244,9 @@ function SettingsFormBody() {
   const [notifyInApp, setNotifyInApp] = useState(true);
   const [notifyWelcome, setNotifyWelcome] = useState(true);
   const [notifyActivity, setNotifyActivity] = useState(true);
+  const [notifyNextStep, setNotifyNextStep] = useState(true);
+  const [notifyStreak, setNotifyStreak] = useState(true);
+  const [emailPrefs, setEmailPrefs] = useState({ receipts: true, replies: true, certificates: true, reminders: true });
   const [notifySaving, setNotifySaving] = useState(false);
   const [notifyError, setNotifyError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -150,8 +261,6 @@ function SettingsFormBody() {
   const [loggingOut, setLoggingOut] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [localeSaving, setLocaleSaving] = useState(false);
-  const [localeError, setLocaleError] = useState('');
   const [assessmentLayout, setAssessmentLayout] = useState<AssessmentLayout>('step');
   const [layoutSaving, setLayoutSaving] = useState(false);
   const [layoutError, setLayoutError] = useState('');
@@ -159,7 +268,7 @@ function SettingsFormBody() {
   const [photoError, setPhotoError] = useState('');
   const [photoSaved, setPhotoSaved] = useState(false);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
-  const photoInputRef = useRef<HTMLInputElement>(null);
+  const [photoOpen, setPhotoOpen] = useState(false);
 
   const themeOptions = [
     { id: 'light', name: t('settings.theme.light') },
@@ -197,6 +306,9 @@ function SettingsFormBody() {
     setNotifyInApp(notifications.inApp);
     setNotifyWelcome(notifications.welcome);
     setNotifyActivity(notifications.activity);
+    setNotifyNextStep(notifications.nextStep);
+    setNotifyStreak(notifications.streak);
+    setEmailPrefs(emailPrefsFromUser(session.user));
   }, [session]);
 
   const email = session?.user.email ?? '';
@@ -221,13 +333,13 @@ function SettingsFormBody() {
       }
       setPhotoSaved(true);
       clearSessionCache();
+      setPhotoOpen(false);
     } catch (err) {
       if (previewUrl) URL.revokeObjectURL(previewUrl);
       setPhotoPreview(null);
       setPhotoError(err instanceof Error ? err.message : 'Could not save that photo.');
     } finally {
       setPhotoSaving(false);
-      if (photoInputRef.current) photoInputRef.current.value = '';
     }
   };
 
@@ -282,7 +394,16 @@ function SettingsFormBody() {
   };
 
   const saveNotification = async (
-    key: 'notifyInApp' | 'notifyWelcome' | 'notifyActivity',
+    key:
+      | 'notifyInApp'
+      | 'notifyWelcome'
+      | 'notifyActivity'
+      | 'notifyNextStep'
+      | 'notifyStreak'
+      | 'emailReceipts'
+      | 'emailReplies'
+      | 'emailCertificates'
+      | 'emailReminders',
     selected: boolean,
     revert: () => void,
   ) => {
@@ -365,62 +486,66 @@ function SettingsFormBody() {
         <div className="flex flex-col gap-8">
           <SettingsPageHeader
             title="Account"
-            subtitle="Manage your profile, login information, and devices."
+            subtitle="Your profile, sign-in, and devices."
           />
-          <SettingsSection title="Profile">
+          <SettingsSection title="Profile" description="Your name and photo, as shown around the app.">
             <div className="flex flex-col gap-4 py-4">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                <UserAvatar user={session?.user} size="md" src={photoPreview ?? undefined} />
+              <div className="flex items-start gap-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPhotoError('');
+                    setPhotoOpen(true);
+                  }}
+                  className="shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+                  aria-label={t('settings.profile.changePhoto')}
+                >
+                  <UserAvatar user={session?.user} size="md" src={photoPreview ?? undefined} />
+                </button>
                 <div className="grid min-w-0 flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
-                <TextField name="firstName" fullWidth>
-                  <Label htmlFor="settings-first-name">First name</Label>
-                  <Input
-                    id="settings-first-name"
-                    fullWidth
-                    placeholder="First name"
-                    value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
-                  />
-                </TextField>
-                <TextField name="lastName" fullWidth>
-                  <Label htmlFor="settings-last-name">Last name</Label>
-                  <Input
-                    id="settings-last-name"
-                    fullWidth
-                    placeholder="Last name"
-                    value={lastName}
-                    onChange={(e) => setLastName(e.target.value)}
-                  />
-                </TextField>
+                  <TextField name="firstName" fullWidth>
+                    <Label htmlFor="settings-first-name">First name</Label>
+                    <Input
+                      id="settings-first-name"
+                      fullWidth
+                      placeholder="First name"
+                      value={firstName}
+                      onChange={(e) => setFirstName(e.target.value)}
+                    />
+                  </TextField>
+                  <TextField name="lastName" fullWidth>
+                    <Label htmlFor="settings-last-name">Last name</Label>
+                    <Input
+                      id="settings-last-name"
+                      fullWidth
+                      placeholder="Last name"
+                      value={lastName}
+                      onChange={(e) => setLastName(e.target.value)}
+                    />
+                  </TextField>
                 </div>
               </div>
-              <input
-                ref={photoInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className="sr-only"
-                onChange={(e) => void handlePhotoPick(e.target.files?.[0])}
-              />
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  isPending={photoSaving}
-                  isDisabled={photoSaving}
-                  onPress={() => photoInputRef.current?.click()}
+              <div className="flex flex-wrap items-center gap-3 text-sm">
+                <button
+                  type="button"
+                  disabled={photoSaving}
+                  onClick={() => {
+                    setPhotoError('');
+                    setPhotoOpen(true);
+                  }}
+                  className="text-brand hover:opacity-80 disabled:opacity-50"
                 >
                   {t('settings.profile.changePhoto')}
-                </Button>
+                </button>
                 {hasPhoto ? (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    isPending={photoSaving}
-                    isDisabled={photoSaving}
-                    onPress={() => void handlePhotoRemove()}
+                  <button
+                    type="button"
+                    disabled={photoSaving}
+                    onClick={() => void handlePhotoRemove()}
+                    className="text-muted hover:text-foreground disabled:opacity-50"
                   >
                     {t('settings.profile.removePhoto')}
-                  </Button>
+                  </button>
                 ) : null}
               </div>
             </div>
@@ -463,20 +588,46 @@ function SettingsFormBody() {
                 Save
               </Button>
             </div>
+
+            <div className="mb-4 flex flex-col items-start gap-3 rounded-xl bg-brand/10 px-4 py-4">
+              <div className="flex items-start gap-3">
+                <HugeiconsIcon
+                  icon={SecurityLockIcon}
+                  size={18}
+                  strokeWidth={1.5}
+                  className="mt-0.5 shrink-0 text-brand"
+                />
+                <Typography type="body-sm">{t('settings.security.passkeyBanner')}</Typography>
+              </div>
+              <Button size="sm" variant="primary" isDisabled>
+                {t('settings.security.addPasskey')}
+              </Button>
+            </div>
           </SettingsSection>
-          <SettingsSection title="Sign-in">
-            <SettingRow label="Email" description="The address you use to sign in.">
-              <Typography type="body-sm" className="truncate">
-                {email || 'No email on this account'}
-              </Typography>
+          <SettingsSection title={t('settings.security.title')} description="How you sign in, and how that sign-in is protected.">
+            <SettingRow label={t('settings.security.email')} description={email || 'No email on this account'} />
+            <SettingRow
+              label={t('settings.security.passkeys')}
+              badge={t('settings.security.recommended')}
+              description={t('settings.security.passkeysHint')}
+            >
+              <Button size="sm" variant="outline" isDisabled>
+                {t('settings.security.addPasskey')}
+              </Button>
             </SettingRow>
-            <SettingRow label="Password" description="Change the password you sign in with.">
+            <SettingRow label={t('settings.security.twoFactor')} description={t('settings.security.twoFactorHint')}>
+              <Button size="sm" variant="outline" isDisabled>
+                {t('settings.security.addTwoFactor')}
+              </Button>
+            </SettingRow>
+            <SettingRow label={t('settings.security.password')} description={t('settings.security.passwordHint')}>
               <Button size="sm" variant="outline" onPress={() => setPasswordOpen(true)}>
-                Change password
+                {t('settings.security.changePassword')}
               </Button>
             </SettingRow>
           </SettingsSection>
-          <SettingsSection title="Account">
+          {session?.user.id ? <SettingsDevices userId={session.user.id} /> : null}
+          <SettingsSection title="Danger zone" description="Permanent changes to your account.">
             <SettingRow
               label="Delete my account"
               description="Removes your account and the data stored with it."
@@ -487,6 +638,13 @@ function SettingsFormBody() {
             </SettingRow>
           </SettingsSection>
 
+          <ChoosePhotoModal
+            isOpen={photoOpen}
+            onClose={() => setPhotoOpen(false)}
+            saving={photoSaving}
+            error={photoError}
+            onFile={(file) => void handlePhotoPick(file)}
+          />
           <ChangePasswordModal isOpen={passwordOpen} onClose={() => setPasswordOpen(false)} />
 
           <DeleteAccountModal isOpen={deleteOpen} onClose={() => setDeleteOpen(false)} email={email} />
@@ -496,13 +654,17 @@ function SettingsFormBody() {
       {activeTab === 'notifications' ? (
         <div className="flex flex-col gap-8">
           <SettingsPageHeader
-            title="Notifications"
-            subtitle="Choose what the bell on Home shows."
+            title={t('settings.notifications.title')}
+            subtitle={t('settings.notifications.subtitle')}
           />
-          <SettingsSection title="In the app">
-            <SettingRow label="Bell on Home" description="Show the notifications button next to your greeting.">
+          <SettingsSection title={t('settings.notifications.inApp')} description="What the bell in the top bar shows.">
+
+            <SettingRow
+              label={t('settings.notifications.bell')}
+              description={t('settings.notifications.bellHint')}
+            >
               <Switch
-                aria-label="Bell on Home"
+                aria-label={t('settings.notifications.bell')}
                 isSelected={notifyInApp}
                 isDisabled={notifySaving}
                 onChange={(selected) => {
@@ -518,9 +680,12 @@ function SettingsFormBody() {
                 </Switch.Content>
               </Switch>
             </SettingRow>
-            <SettingRow label="Welcome note" description="Include the welcome line in the bell.">
+            <SettingRow
+              label={t('settings.notifications.welcome')}
+              description={t('settings.notifications.welcomeHint')}
+            >
               <Switch
-                aria-label="Welcome note"
+                aria-label={t('settings.notifications.welcome')}
                 isSelected={notifyWelcome}
                 isDisabled={notifySaving || !notifyInApp}
                 onChange={(selected) => {
@@ -536,9 +701,12 @@ function SettingsFormBody() {
                 </Switch.Content>
               </Switch>
             </SettingRow>
-            <SettingRow label="Finished work" description="Include completed self-checks in the bell.">
+            <SettingRow
+              label={t('settings.notifications.finished')}
+              description={t('settings.notifications.finishedHint')}
+            >
               <Switch
-                aria-label="Finished work"
+                aria-label={t('settings.notifications.finished')}
                 isSelected={notifyActivity}
                 isDisabled={notifySaving || !notifyInApp}
                 onChange={(selected) => {
@@ -554,11 +722,141 @@ function SettingsFormBody() {
                 </Switch.Content>
               </Switch>
             </SettingRow>
+            <SettingRow
+              label={t('settings.notifications.nextStep')}
+              description={t('settings.notifications.nextStepHint')}
+            >
+              <Switch
+                aria-label={t('settings.notifications.nextStep')}
+                isSelected={notifyNextStep}
+                isDisabled={notifySaving || !notifyInApp}
+                onChange={(selected) => {
+                  const previous = notifyNextStep;
+                  setNotifyNextStep(selected);
+                  void saveNotification('notifyNextStep', selected, () => setNotifyNextStep(previous));
+                }}
+              >
+                <Switch.Content>
+                  <Switch.Control>
+                    <Switch.Thumb />
+                  </Switch.Control>
+                </Switch.Content>
+              </Switch>
+            </SettingRow>
+            <SettingRow
+              label={t('settings.notifications.streak')}
+              description={t('settings.notifications.streakHint')}
+            >
+              <Switch
+                aria-label={t('settings.notifications.streak')}
+                isSelected={notifyStreak}
+                isDisabled={notifySaving || !notifyInApp}
+                onChange={(selected) => {
+                  const previous = notifyStreak;
+                  setNotifyStreak(selected);
+                  void saveNotification('notifyStreak', selected, () => setNotifyStreak(previous));
+                }}
+              >
+                <Switch.Content>
+                  <Switch.Control>
+                    <Switch.Thumb />
+                  </Switch.Control>
+                </Switch.Content>
+              </Switch>
+            </SettingRow>
             {notifyError ? (
               <Typography type="body-sm" className="py-2 text-danger">
                 {notifyError}
               </Typography>
             ) : null}
+          </SettingsSection>
+          <SettingsSection title={t('settings.notifications.device')} description="Only affects this browser.">
+
+            <SettingRow
+              label={t('settings.notifications.push')}
+              description={t('settings.notifications.pushHint')}
+            >
+              <PlaceholderSwitch label={t('settings.notifications.push')} />
+            </SettingRow>
+            <SettingRow
+              label={t('settings.notifications.sound')}
+              description={t('settings.notifications.soundHint')}
+            >
+              <PlaceholderSwitch label={t('settings.notifications.sound')} />
+            </SettingRow>
+            <SettingRow
+              label={t('settings.notifications.quiet')}
+              description={t('settings.notifications.quietHint')}
+            >
+              <PlaceholderSwitch label={t('settings.notifications.quiet')} />
+            </SettingRow>
+          </SettingsSection>
+          <SettingsSection title={t('settings.notifications.email')} description="What can land in your inbox.">
+
+            {(
+              [
+                { key: 'replies', field: 'emailReplies', label: 'replies' },
+                { key: 'certificates', field: 'emailCertificates', label: 'certificates' },
+                { key: 'reminders', field: 'emailReminders', label: 'reminders' },
+                { key: 'receipts', field: 'emailReceipts', label: 'billing' },
+              ] as const
+            ).map((item) => (
+              <SettingRow
+                key={item.key}
+                label={t(`settings.notifications.${item.label}`)}
+                description={t(`settings.notifications.${item.label}Hint`)}
+              >
+                <Switch
+                  aria-label={t(`settings.notifications.${item.label}`)}
+                  isSelected={emailPrefs[item.key]}
+                  isDisabled={notifySaving}
+                  onChange={(selected) => {
+                    const previous = emailPrefs[item.key];
+                    setEmailPrefs((current) => ({ ...current, [item.key]: selected }));
+                    void saveNotification(item.field, selected, () =>
+                      setEmailPrefs((current) => ({ ...current, [item.key]: previous }))
+                    );
+                  }}
+                >
+                  <Switch.Content>
+                    <Switch.Control>
+                      <Switch.Thumb />
+                    </Switch.Control>
+                  </Switch.Content>
+                </Switch>
+              </SettingRow>
+            ))}
+            <SettingRow
+              label={t('settings.notifications.journal')}
+              description={t('settings.notifications.journalHint')}
+            >
+              <PlaceholderSwitch label={t('settings.notifications.journal')} />
+            </SettingRow>
+            <SettingRow
+              label={t('settings.notifications.digest')}
+              description={t('settings.notifications.digestHint')}
+            >
+              <PlaceholderSwitch label={t('settings.notifications.digest')} />
+            </SettingRow>
+            <SettingRow
+              label={t('settings.notifications.modules')}
+              description={t('settings.notifications.modulesHint')}
+            >
+              <PlaceholderSwitch label={t('settings.notifications.modules')} />
+            </SettingRow>
+            <SettingRow
+              label={t('settings.notifications.announcements')}
+              description={t('settings.notifications.announcementsHint')}
+            >
+              <PlaceholderSwitch label={t('settings.notifications.announcements')} />
+            </SettingRow>
+            <Link
+              href="/settings?tab=help"
+              className="mt-2 flex w-fit items-center gap-2 py-2 text-sm text-muted hover:text-foreground"
+            >
+              <HugeiconsIcon icon={HelpCircleIcon} size={16} strokeWidth={1.5} />
+              {t('settings.notifications.learn')}
+            </Link>
           </SettingsSection>
         </div>
       ) : null}
@@ -569,7 +867,8 @@ function SettingsFormBody() {
             title={t('settings.home.title')}
             subtitle="The check-in on Home, and when you usually practice."
           />
-          <SettingsSection title={t('settings.home.title')}>
+          <SettingsSection title={t('settings.home.title')} description="What Home asks you, and when it suggests things.">
+
             <SettingRow
               label={t('settings.home.checkIn')}
               description={t('settings.home.checkInDescription')}
@@ -619,48 +918,59 @@ function SettingsFormBody() {
           />
           {mounted ? (
             <>
-              <SettingsSection title={t('settings.appearance.title')}>
-                <SettingRow label={t('settings.appearance.theme')} description="Light, dark, or match this device.">
+              <SettingsSection title={t('settings.appearance.themeMode')} description="Light, dark, or match this device.">
+
+                <SettingRow
+                  label={t('settings.appearance.themeMode')}
+                  description={t('settings.appearance.themeModeHint')}
+                >
                   <FieldSelect
                     placeholder={t('settings.appearance.themePlaceholder')}
-                    selectedKey={theme ?? 'light'}
+                    selectedKey={theme ?? 'system'}
                     onChange={setTheme}
                     items={themeOptions}
                   />
                 </SettingRow>
-              </SettingsSection>
-              <SettingsSection title={t('settings.appearance.language')}>
-                <SettingRow
-                  label={t('settings.appearance.language')}
-                  description={t('settings.appearance.languageDescription')}
-                >
-                  <FieldSelect
-                    placeholder={t('settings.appearance.language')}
-                    selectedKey={locale}
-                    isDisabled={localeSaving}
-                    onChange={(value) => {
-                      void (async () => {
-                        setLocaleError('');
-                        setLocaleSaving(true);
-                        try {
-                          await setLocale(value as AppLocale);
-                        } catch (err) {
-                          setLocaleError(err instanceof Error ? err.message : 'Could not save language.');
-                        } finally {
-                          setLocaleSaving(false);
-                        }
-                      })();
-                    }}
-                    items={LOCALE_OPTIONS.map((item) => ({ id: item.id, name: item.name }))}
+                <div className="grid grid-cols-1 gap-3 py-3 sm:grid-cols-2">
+                  <ThemeCard
+                    icon={Sun03Icon}
+                    title={t('settings.appearance.lightTheme')}
+                    description={t('settings.appearance.lightHint')}
+                    caption={t('settings.appearance.lightDefault')}
+                    dark={false}
+                    active={(theme === 'system' ? resolvedTheme : theme) === 'light'}
+                    activeLabel={t('settings.appearance.active')}
+                    onSelect={() => setTheme('light')}
                   />
-                </SettingRow>
-                {localeError ? (
-                  <Typography type="body-sm" className="py-2 text-danger">
-                    {localeError}
-                  </Typography>
-                ) : null}
+                  <ThemeCard
+                    icon={Moon02Icon}
+                    title={t('settings.appearance.darkTheme')}
+                    description={t('settings.appearance.darkHint')}
+                    caption={t('settings.appearance.darkDefault')}
+                    dark
+                    active={(theme === 'system' ? resolvedTheme : theme) === 'dark'}
+                    activeLabel={t('settings.appearance.active')}
+                    onSelect={() => setTheme('dark')}
+                  />
+                </div>
               </SettingsSection>
-              <SettingsSection title={t('settings.appearance.moduleLayout')}>
+              <SettingsSection title={t('settings.appearance.contrast')} description="Stronger edges and text. Coming soon.">
+
+                <SettingRow
+                  label={t('settings.appearance.increaseContrast')}
+                  description={t('settings.appearance.increaseContrastHint')}
+                >
+                  <PlaceholderSwitch label={t('settings.appearance.increaseContrast')} />
+                </SettingRow>
+                <SettingRow label={t('settings.appearance.contrastLight')}>
+                  <PlaceholderSwitch label={t('settings.appearance.contrastLight')} />
+                </SettingRow>
+                <SettingRow label={t('settings.appearance.contrastDark')}>
+                  <PlaceholderSwitch label={t('settings.appearance.contrastDark')} />
+                </SettingRow>
+              </SettingsSection>
+              <SettingsSection title={t('settings.appearance.moduleLayout')} description="How questions appear inside a chapter.">
+
                 <SettingRow
                   label={t('settings.appearance.moduleLayout')}
                   description={t('settings.appearance.moduleLayoutDescription')}
@@ -701,13 +1011,16 @@ function SettingsFormBody() {
         </div>
       ) : null}
 
+      {activeTab === 'billing' ? <SettingsBilling /> : null}
+
       {activeTab === 'data' ? (
         <div className="flex flex-col gap-8">
           <SettingsPageHeader
             title={t('settings.data.title')}
             subtitle="A file of what is stored for your account."
           />
-          <SettingsSection title={t('settings.data.title')}>
+          <SettingsSection title={t('settings.data.title')} description="Take a copy of everything stored for you.">
+
             {exportError ? (
               <Typography type="body-sm" className="py-2 text-danger">
                 {exportError}
@@ -730,12 +1043,16 @@ function SettingsFormBody() {
 
       {activeTab === 'help' ? (
         <div className="flex flex-col gap-8">
-          <SettingsPageHeader title={t('settings.help.title')} subtitle="If you need urgent help, or want to sign out." />
+          <SettingsPageHeader title={t('settings.help.title')} subtitle="Ask a person, get urgent support, or sign out." />
           <section className="flex flex-col gap-3">
-            <Typography type="body-sm">Urgent help</Typography>
+            <AskSupportForm />
+          </section>
+          <section className="flex flex-col gap-3">
+            <Typography type="h5">Urgent help</Typography>
             <CrisisResources variant="full" />
           </section>
-          <SettingsSection title={t('settings.help.title')}>
+          <SettingsSection title="More" description="Policies, contact details, and signing out.">
+
             {helpLinks.map((item) => (
               <SettingRow key={item.href} label={item.name}>
                 <Link href={item.href} className="text-sm text-foreground underline-offset-2 hover:underline">

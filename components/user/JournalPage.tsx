@@ -12,6 +12,7 @@ import {
   Delete02Icon,
   PencilEdit02Icon,
   Search01Icon,
+  ReloadIcon,
 } from '@hugeicons/core-free-icons';
 import Modal from '@/components/ui/Modal';
 import UserPageShell from '@/components/layout/UserPageShell';
@@ -249,6 +250,16 @@ export default function JournalPage() {
     void fetchData();
   }, [fetchData]);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const param = new URLSearchParams(window.location.search).get('date');
+    if (param && /^\d{4}-\d{2}-\d{2}$/.test(param) && param <= toDateKey(new Date())) {
+      setSelectedDate(param);
+      setMonth(startOfMonth(parseDateKey(param)));
+      setComposer(readDraft(param));
+    }
+  }, []);
+
   const todayKey = toDateKey(new Date());
   const isToday = selectedDate === todayKey;
 
@@ -320,21 +331,13 @@ export default function JournalPage() {
       .sort((a, b) => a.entry_date.localeCompare(b.entry_date) || a.created_at.localeCompare(b.created_at));
   }, [month, notes]);
 
-  const monthStats = useMemo(() => {
-    const prefix = monthPrefix(month);
-    let hasMood = false;
-    for (const key of moodByDate.keys()) {
-      if (key.startsWith(prefix)) {
-        hasMood = true;
-        break;
-      }
-    }
-    return {
+  const monthStats = useMemo(
+    () => ({
       daysWritten: new Set(monthNotes.map((entry) => entry.entry_date)).size,
       words: monthNotes.reduce((sum, entry) => sum + wordCount(entry.body), 0),
-      hasMood,
-    };
-  }, [month, monthNotes, moodByDate]);
+    }),
+    [monthNotes],
+  );
 
   const timeline = useMemo<TimelineItem[]>(() => {
     const dayNotes = notesByDate.get(selectedDate) ?? [];
@@ -661,11 +664,6 @@ export default function JournalPage() {
                   );
                 })}
               </div>
-              {monthStats.hasMood ? null : (
-                <Typography type="body-xs" color="muted">
-                  Pick a mood when you write and it will chart here.
-                </Typography>
-              )}
             </section>
           </aside>
 
@@ -714,7 +712,7 @@ export default function JournalPage() {
             <section className="flex min-w-0 flex-col gap-10 lg:col-start-1 lg:row-start-1">
               <div className="flex items-end justify-between gap-4">
                 <div className="flex flex-col gap-1">
-                  <Typography type="h4" weight="normal">
+                  <Typography type="h3" weight="normal">
                     {isToday ? 'Today' : weekdayOf(selectedDate)}
                   </Typography>
                   <Typography type="body-sm" color="muted">
@@ -764,27 +762,29 @@ export default function JournalPage() {
                 </div>
               ) : (
                 <div className="flex flex-col gap-2">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <p className="text-sm text-muted">Start with a question</p>
+                  <p className="text-sm text-muted">Start with a question</p>
+                  <div className="flex items-center gap-2">
+                    <div className="flex min-w-0 items-center gap-2 overflow-x-auto">
+                      {promptChoices.map((item) => (
+                        <button
+                          key={item.text}
+                          type="button"
+                          onClick={() => answerPrompt(item)}
+                          className="shrink-0 whitespace-nowrap rounded-full bg-default/40 px-3 py-1.5 text-sm leading-5 transition-colors hover:bg-default/60"
+                        >
+                          {item.text}
+                        </button>
+                      ))}
+                    </div>
                     <button
                       type="button"
                       onClick={() => setPromptOffset((current) => current + 2)}
-                      className="text-sm text-muted transition-colors hover:text-foreground"
+                      aria-label="Shuffle questions"
+                      title="Shuffle"
+                      className="grid size-8 shrink-0 place-items-center rounded-full bg-default/40 text-muted transition-colors hover:bg-default/60 hover:text-foreground"
                     >
-                      Shuffle
+                      <HugeiconsIcon icon={ReloadIcon} size={16} strokeWidth={1.75} />
                     </button>
-                  </div>
-                  <div className="flex items-center gap-2 overflow-x-auto">
-                    {promptChoices.map((item) => (
-                      <button
-                        key={item.text}
-                        type="button"
-                        onClick={() => answerPrompt(item)}
-                        className="shrink-0 whitespace-nowrap rounded-full bg-default/40 px-3 py-1.5 text-sm leading-5 transition-colors hover:bg-default/60"
-                      >
-                        {item.text}
-                      </button>
-                    ))}
                   </div>
                 </div>
               )}

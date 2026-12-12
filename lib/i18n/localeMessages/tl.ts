@@ -24,6 +24,7 @@ export const tl: MessageTree = {
     title: 'Mga setting',
     group: {
       account: 'Profile',
+      access: 'Access',
       preferences: 'Mga kagustuhan',
       support: 'Suporta',
     },
@@ -31,6 +32,7 @@ export const tl: MessageTree = {
       profile: 'Account',
       notifications: 'Mga abiso',
       data: 'Iyong data',
+      billing: 'Billing',
       home: 'Home',
       appearance: 'Itsura',
       help: 'Tulong',

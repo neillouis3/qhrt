@@ -24,6 +24,7 @@ export const hi: MessageTree = {
     title: 'सेटिंग्स',
     group: {
       account: 'प्रोफ़ाइल',
+      access: 'पहुंच',
       preferences: 'प्राथमिकताएँ',
       support: 'सहायता',
     },
@@ -31,6 +32,7 @@ export const hi: MessageTree = {
       profile: 'खाता',
       notifications: 'सूचनाएं',
       data: 'आपका डेटा',
+      billing: 'बिलिंग',
       home: 'होम',
       appearance: 'दिखावट',
       help: 'मदद',

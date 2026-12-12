@@ -63,7 +63,7 @@ export async function GET(request: NextRequest) {
       completions.push({
         id: row.id,
         kind: 'assessment',
-        title: title || 'Assessment',
+        title: title || 'Questionnaire',
         at: row.created_at as string,
       });
     }

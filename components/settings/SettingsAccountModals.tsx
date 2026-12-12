@@ -20,12 +20,14 @@ export function PasswordField({
   value,
   onChange,
   autoComplete,
+  placeholder = '••••••••',
 }: {
   id: string;
   label: string;
   value: string;
   onChange: (value: string) => void;
   autoComplete: string;
+  placeholder?: string;
 }) {
   const [visible, setVisible] = useState(false);
   return (
@@ -38,7 +40,7 @@ export function PasswordField({
           autoComplete={autoComplete}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="••••••••"
+          placeholder={placeholder}
         />
         <InputGroup.Suffix className="pe-0">
           <Button
@@ -128,7 +130,7 @@ export function ChangePasswordModal({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={handleClose} title="Change password" size="md">
+    <Modal isOpen={isOpen} onClose={handleClose} title="Change password" size="sm">
       <div className="flex flex-col gap-4">
         {success ? (
           <>
@@ -151,6 +153,7 @@ export function ChangePasswordModal({
               value={currentPassword}
               onChange={setCurrentPassword}
               autoComplete="current-password"
+              placeholder="Current password"
             />
 
             <PasswordField
@@ -159,6 +162,7 @@ export function ChangePasswordModal({
               value={newPassword}
               onChange={setNewPassword}
               autoComplete="new-password"
+              placeholder="New password"
             />
 
             <PasswordField
@@ -167,6 +171,7 @@ export function ChangePasswordModal({
               value={confirmPassword}
               onChange={setConfirmPassword}
               autoComplete="new-password"
+              placeholder="Confirm password"
             />
 
             {error ? (

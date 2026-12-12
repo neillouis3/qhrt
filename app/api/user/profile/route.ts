@@ -10,12 +10,24 @@ import {
   moduleAccessFromKeys,
 } from '@/lib/billing/catalog';
 import { issueCertificateKey, moduleEarnedAt } from '@/lib/certificates';
-import { cookiesFromRequest, entitledOfferKeys } from '@/lib/billing/access';
+import {
+  cookiesFromRequest,
+  displayBillingReference,
+  entitledOfferKeys,
+  purchaseStatus,
+} from '@/lib/billing/access';
 import { buildHomeDiaryStats } from '@/lib/diaryStats';
 import { loadModules, withUserCompletions } from '@/lib/modules';
 
 function text(value: unknown): string | null {
   return typeof value === 'string' && value.trim() ? value.trim() : null;
+}
+
+function timestamp(value: unknown): string | null {
+  const asText = text(value);
+  if (asText) return asText;
+  if (value instanceof Date && !Number.isNaN(value.getTime())) return value.toISOString();
+  return null;
 }
 
 function number(value: unknown): number | null {
@@ -84,10 +96,10 @@ export async function GET(request: NextRequest) {
       db.from('module_lessons').select('id', { count: 'exact', head: true }).eq('is_active', true),
       db
         .from('assessment_submissions')
-        .select('id, created_at, assessments(title)')
+        .select('id, created_at, assessments(slug, title)')
         .eq('user_id', userId)
         .order('created_at', { ascending: false })
-        .limit(4),
+        .limit(100),
       db
         .from('module_lesson_completions')
         .select('id, completed_at, module_lessons(title)')
@@ -109,7 +121,7 @@ export async function GET(request: NextRequest) {
       entitledOfferKeys(userId, cookiesFromRequest(request)),
       supabaseServer
         .from('billing_entitlements')
-        .select('offer_key, source, granted_at, expires_at')
+        .select('id, offer_key, source, granted_at, expires_at, helcim_transaction_id, stripe_checkout_session_id')
         .eq('user_id', userId),
     ]);
 
@@ -156,15 +168,31 @@ export async function GET(request: NextRequest) {
       }));
     const entitlementByKey = new Map<
       string,
-      { grantedAt: string | null; expiresAt: string | null; source: string | null }
+      {
+        grantedAt: string | null;
+        expiresAt: string | null;
+        source: string | null;
+        reference: string | null;
+      }
     >();
-    if (!entitlementRows.error) {
-      for (const item of entitlementRows.data ?? []) {
+    const entitlementResult = entitlementRows.error
+      ? await supabaseServer
+          .from('billing_entitlements')
+          .select('id, offer_key, source, granted_at, expires_at')
+          .eq('user_id', userId)
+      : entitlementRows;
+    if (!entitlementResult.error) {
+      for (const item of entitlementResult.data ?? []) {
         if (typeof item.offer_key !== 'string') continue;
         entitlementByKey.set(item.offer_key, {
-          grantedAt: typeof item.granted_at === 'string' ? item.granted_at : null,
-          expiresAt: typeof item.expires_at === 'string' ? item.expires_at : null,
-          source: typeof item.source === 'string' ? item.source : null,
+          grantedAt: timestamp(item.granted_at),
+          expiresAt: timestamp(item.expires_at),
+          source: text(item.source),
+          reference: displayBillingReference({
+            id: text(item.id),
+            helcimTransactionId: text(item.helcim_transaction_id),
+            stripeCheckoutSessionId: text(item.stripe_checkout_session_id),
+          }),
         });
       }
     }
@@ -204,11 +232,27 @@ export async function GET(request: NextRequest) {
           key: slug,
           module: titleBySlug.get(slug) ?? offer.title,
           purchasedAt: entitlement?.grantedAt ?? null,
+          invoiceDate: entitlement?.grantedAt ?? null,
+          reference: entitlement?.reference ?? null,
+          status: purchaseStatus(entitlement?.source, entitlement?.expiresAt ?? null),
           packageTitle: offer.title,
           expiresAt: entitlement?.expiresAt ?? null,
           completedAt: completedAtBySlug.get(slug) ?? null,
         },
       ];
+    });
+    const invoices = purchasedOffers.map((offer) => {
+      const entitlement = entitlementByKey.get(offer.key);
+      const granted = entitlement?.source === 'grant' || entitlement?.source === 'demo';
+      return {
+        key: offer.key,
+        title: offer.title,
+        kind: offer.kind === 'bundle' ? ('bundle' as const) : ('module' as const),
+        reference: entitlement?.reference ?? null,
+        invoiceDate: entitlement?.grantedAt ?? null,
+        amountCents: granted ? 0 : offer.priceCents,
+        status: purchaseStatus(entitlement?.source, entitlement?.expiresAt ?? null),
+      };
     });
     const ownedOffers = purchasedOffers.map((offer) => {
       const entitlement = entitlementByKey.get(offer.key);
@@ -247,7 +291,7 @@ export async function GET(request: NextRequest) {
     const recent = [
       ...(recentAssessments.error
         ? []
-        : (recentAssessments.data ?? []).map((item) => ({
+        : (recentAssessments.data ?? []).slice(0, 4).map((item) => ({
             id: `assessment-${item.id}`,
             type: 'Check-in',
             title: relatedTitle(item.assessments, 'QHRT check-in'),
@@ -273,6 +317,54 @@ export async function GET(request: NextRequest) {
       .filter((item): item is { id: string; type: string; title: string; at: string } => Boolean(item.at))
       .sort((a, b) => b.at.localeCompare(a.at))
       .slice(0, 6);
+
+    const certificateBySlug = new Map(
+      achievements.map((item) => [item.slug, item.certificateKey])
+    );
+    const completionRecord = [
+      ...achievements
+        .filter((item) => Boolean(item.earnedAt))
+        .map((item) => ({
+          id: `module-${item.id}`,
+          kind: 'module' as const,
+          title: item.title,
+          detail: 'Module',
+          completedAt: item.earnedAt as string,
+          href: `/modules/${item.slug}`,
+          certificateKey: item.certificateKey,
+        })),
+      ...modules.flatMap((course) =>
+        course.lessons
+          .filter((lesson) => Boolean(lesson.completedAt))
+          .map((lesson) => ({
+            id: `chapter-${lesson.id}`,
+            kind: 'chapter' as const,
+            title: lesson.title,
+            detail: `${course.title} · Chapter ${lesson.position}`,
+            completedAt: lesson.completedAt as string,
+            href: lesson.href,
+            certificateKey: certificateBySlug.get(course.slug) ?? null,
+          }))
+      ),
+      ...(recentAssessments.error
+        ? []
+        : (recentAssessments.data ?? []).map((item) => {
+            const nested = item.assessments as { slug?: string; title?: string } | { slug?: string; title?: string }[] | null;
+            const info = Array.isArray(nested) ? nested[0] : nested;
+            const slug = typeof info?.slug === 'string' ? info.slug : '';
+            return {
+              id: `assessment-${item.id}`,
+              kind: 'assessment' as const,
+              title: relatedTitle(item.assessments, 'Questionnaire'),
+              detail: 'Workbook',
+              completedAt: item.created_at,
+              href: slug ? `/assessments/${slug}` : '/lessons',
+              certificateKey: null,
+            };
+          })),
+    ]
+      .filter((item) => Boolean(item.completedAt))
+      .sort((a, b) => b.completedAt.localeCompare(a.completedAt));
 
     return NextResponse.json(
       {
@@ -317,10 +409,12 @@ export async function GET(request: NextRequest) {
         },
         achievements,
         unearned,
+        completionRecord,
         access: {
           offers: ownedOffers,
           modules: accessModules,
           purchases,
+          invoices,
           spentCents: ownedOffers
             .filter((offer) => offer.source === 'stripe' || offer.source === 'helcim')
             .reduce((total, offer) => total + offer.priceCents, 0),
