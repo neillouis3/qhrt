@@ -163,7 +163,7 @@ export function purchaseStatus(source: string | null | undefined, expiresAt: str
   return 'open';
 }
 
-/** Display id for a payment row: Helcim/Stripe id when we have one, otherwise a short QHRT reference. */
+/** Display id for a payment row: Helcim/Stripe id when we have one, otherwise a short the program reference. */
 export function displayBillingReference(input: {
   id?: string | null;
   helcimTransactionId?: string | null;

@@ -14,7 +14,7 @@ export const STARTING_OUT_STEPS: StartingOutStep[] = [
     id: 'welcome',
     title: 'Welcome',
     paragraphs: [
-      'This guide explains what QHRT is, why it works, and what you can expect in a session.',
+      'This guide explains what the program is, why it works, and what you can expect in a session.',
     ],
   },
   {
@@ -23,7 +23,7 @@ export const STARTING_OUT_STEPS: StartingOutStep[] = [
     paragraphs: ['Stress turns on your body’s fight or flight system.'],
     points: [
       'Over time, stress can stay in muscles and organs.',
-      'QHRT helps your body let go of these stored patterns.',
+      'The program helps your body let go of these stored patterns.',
     ],
   },
   {
@@ -39,7 +39,7 @@ export const STARTING_OUT_STEPS: StartingOutStep[] = [
     id: 'sensations',
     title: 'Understanding somatic sensations',
     paragraphs: [
-      'During QHRT, you may notice tightness, heat, pressure, tingling, or movement.',
+      'During the program, you may notice tightness, heat, pressure, tingling, or movement.',
       'These sensations are normal and part of the release process.',
     ],
   },
@@ -77,7 +77,7 @@ export const STARTING_OUT_STEPS: StartingOutStep[] = [
     id: 'between',
     title: 'Between sessions',
     paragraphs: ['You will practice a few things that help the work settle.'],
-    points: ['Breathwork', 'Somatic noticing', 'Journaling'],
+    points: ['Breathwork', 'Somatic noticing'],
   },
 ];
 

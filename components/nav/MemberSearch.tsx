@@ -8,33 +8,20 @@ import {
   BookOpen01Icon,
   Cancel01Icon,
   Leaf01Icon,
-  Note04Icon,
   Search01Icon,
 } from '@hugeicons/core-free-icons';
 import Modal from '@/components/ui/Modal';
 import type {
-  SearchJournalHit,
   SearchLessonHit,
   SearchPracticeHit,
 } from '@/app/api/user/search/route';
 
 type SearchResults = {
   lessons: SearchLessonHit[];
-  journal: SearchJournalHit[];
   practices: SearchPracticeHit[];
 };
 
-const EMPTY: SearchResults = { lessons: [], journal: [], practices: [] };
-
-function shortDate(key: string): string {
-  const [y, m, d] = key.split('-').map(Number);
-  if (!y || !m || !d) return key;
-  return new Date(y, m - 1, d).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-}
+const EMPTY: SearchResults = { lessons: [], practices: [] };
 
 export default function MemberSearch() {
   const router = useRouter();
@@ -80,7 +67,6 @@ export default function MemberSearch() {
           const data = await res.json().catch(() => EMPTY);
           return {
             lessons: Array.isArray(data.lessons) ? data.lessons : [],
-            journal: Array.isArray(data.journal) ? data.journal : [],
             practices: Array.isArray(data.practices) ? data.practices : [],
           };
         })
@@ -106,14 +92,14 @@ export default function MemberSearch() {
   };
 
   const trimmed = query.trim();
-  const total = results.lessons.length + results.journal.length + results.practices.length;
+  const total = results.lessons.length + results.practices.length;
 
   return (
     <>
       <Button
         size="sm"
         variant="ghost"
-        aria-label="Search lessons and journal"
+        aria-label="Search lessons and practices"
         onPress={() => setOpen(true)}
         className="gap-1.5 text-muted hover:text-foreground"
       >
@@ -127,7 +113,7 @@ export default function MemberSearch() {
       <Modal
         isOpen={open}
         onClose={() => setOpen(false)}
-        title="Search lessons and journal"
+        title="Search lessons and practices"
         size="md"
       >
         <div className="flex flex-col gap-5">
@@ -140,9 +126,9 @@ export default function MemberSearch() {
             />
             <Input
               ref={inputRef}
-              aria-label="Search lessons, journal notes, and practices"
+              aria-label="Search lessons and practices"
               fullWidth
-              placeholder="Search lessons, journal notes, #themes, or practices…"
+              placeholder="Search lessons or practices…"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               className="ps-9 pe-9"
@@ -161,7 +147,7 @@ export default function MemberSearch() {
 
           {trimmed.length < 2 ? (
             <Typography type="body-xs" color="muted">
-              Type at least 2 characters to search across your modules, chapters, journal notes, and practices.
+              Type at least 2 characters to search across your modules, chapters, and practices.
             </Typography>
           ) : loading ? (
             <Typography type="body-sm" color="muted">
@@ -202,43 +188,6 @@ export default function MemberSearch() {
                   </ul>
                 </section>
               ) : null}
-
-              {results.journal.length > 0 ? (
-                <section className="flex flex-col gap-1.5">
-                  <Typography type="body-xs" color="muted">
-                    Journal
-                  </Typography>
-                  <ul className="-mx-2 flex flex-col gap-0.5">
-                    {results.journal.map((item) => (
-                      <li key={item.id}>
-                        <button
-                          type="button"
-                          onClick={() => go(item.href)}
-                          className="flex w-full items-start gap-3 rounded-xl px-2.5 py-2 text-start transition-colors hover:bg-default/40"
-                        >
-                          <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-default/40 text-muted">
-                            <HugeiconsIcon icon={Note04Icon} size={15} strokeWidth={1.5} />
-                          </span>
-                          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                            <span className="flex items-baseline justify-between gap-2">
-                              <span className="truncate text-sm font-medium">
-                                {item.title ?? shortDate(item.date)}
-                              </span>
-                              <span className="shrink-0 text-xs text-muted tabular-nums">
-                                {shortDate(item.date)}
-                              </span>
-                            </span>
-                            <span className="line-clamp-2 text-xs leading-5 text-muted">
-                              {item.snippet}
-                            </span>
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ) : null}
-
               {results.practices.length > 0 ? (
                 <section className="flex flex-col gap-1.5">
                   <Typography type="body-xs" color="muted">

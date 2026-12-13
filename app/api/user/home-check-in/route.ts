@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { createUserClient, supabaseServer } from '@/lib/supabaseClient';
+import { supabaseServer } from '@/lib/supabaseClient';
 import { requireUser } from '@/lib/adminAuth';
 import { apiError } from '@/lib/apiError';
 import { toDateKey } from '@/lib/dateKey';
@@ -11,7 +11,6 @@ import {
   homeCheckInDayFromUser,
   isHomeCheckInValue,
   presenceDaysFromUserMetadata,
-  syncCheckInToDiary,
 } from '@/lib/homeCheckIn';
 
 export async function GET(request: NextRequest) {
@@ -66,12 +65,6 @@ export async function POST(request: NextRequest) {
       user_metadata: nextMeta,
     });
     if (metaError) return apiError(metaError, '[api/user/home-check-in] updateUserById');
-
-    try {
-      await syncCheckInToDiary(createUserClient(request), userId, today, value);
-    } catch (syncErr) {
-      console.error('[api/user/home-check-in] diary sync failed:', syncErr);
-    }
 
     return NextResponse.json({ date: today, value });
   } catch (err) {

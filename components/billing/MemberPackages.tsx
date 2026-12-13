@@ -102,7 +102,7 @@ export default function MemberPackages() {
             {moduleTitle ?? 'This lesson'} is not open yet
           </Typography>
           <Typography type="body" color="muted">
-            Foundation, journal, and practice stay available. Choose Sleep, Life Transitions, or
+            Foundation and practice stay available. Choose Sleep, Life Transitions, or
             Everything to continue.
           </Typography>
         </div>

@@ -9,7 +9,7 @@ function keyChunk() {
 }
 
 function newCertificateKey() {
-  return `QHRT-${keyChunk()}-${keyChunk()}`;
+  return `LDI-${keyChunk()}-${keyChunk()}`;
 }
 
 export function moduleEarnedAt(lessons: Array<{ completedAt: string | null }>): string | null {

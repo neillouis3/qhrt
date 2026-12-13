@@ -1,17 +1,19 @@
 import type { Metadata } from 'next';
 import PricingPlans from '@/components/billing/PricingPlans';
 import PublicPage from '@/components/layout/PublicPage';
+import { getSiteContent } from '@/lib/siteContent';
 
-export const metadata: Metadata = {
-  title: 'Pricing',
-};
+export const dynamic = 'force-dynamic';
 
-export default function PricingPage() {
+export async function generateMetadata(): Promise<Metadata> {
+  const content = await getSiteContent();
+  return { title: content.text('pricing.seoTitle') };
+}
+
+export default async function PricingPage() {
+  const content = await getSiteContent();
   return (
-    <PublicPage
-      title="Explore plans"
-      intro="Start free with Foundation. Add one module, or open all of them with one payment."
-    >
+    <PublicPage title={content.text('pricing.title')} intro={content.text('pricing.intro')}>
       <PricingPlans />
     </PublicPage>
   );

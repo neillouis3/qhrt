@@ -23,7 +23,7 @@ export async function GET(
     return new NextResponse(Buffer.from(pdf), {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `${disposition}; filename="QHRT-receipt-${receipt.number}.pdf"`,
+        'Content-Disposition': `${disposition}; filename="receipt-${receipt.number}.pdf"`,
         'Cache-Control': 'private, no-store',
       },
     });

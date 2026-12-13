@@ -69,5 +69,5 @@ export function receiptText(input: { title: string; amountCents: number; at: str
   const when = input.at
     ? new Date(input.at).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })
     : 'today';
-  return [`QHRT receipt`, ``, input.title, `Amount: ${amount}`, `Status: ${input.status}`, `Date: ${when}`].join('\n');
+  return [`Living with Deliberate Intention receipt`, ``, input.title, `Amount: ${amount}`, `Status: ${input.status}`, `Date: ${when}`].join('\n');
 }

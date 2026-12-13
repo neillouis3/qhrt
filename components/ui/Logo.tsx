@@ -16,7 +16,7 @@ interface LogoProps {
 
 export default function Logo({
   className = 'h-10 w-10',
-  title = 'QHRT',
+  title = 'Living with Deliberate Intention',
   decorative = false,
   animated = false,
 }: LogoProps) {

@@ -827,12 +827,6 @@ function SettingsFormBody() {
               </SettingRow>
             ))}
             <SettingRow
-              label={t('settings.notifications.journal')}
-              description={t('settings.notifications.journalHint')}
-            >
-              <PlaceholderSwitch label={t('settings.notifications.journal')} />
-            </SettingRow>
-            <SettingRow
               label={t('settings.notifications.digest')}
               description={t('settings.notifications.digestHint')}
             >
@@ -1026,7 +1020,7 @@ function SettingsFormBody() {
                 {exportError}
               </Typography>
             ) : null}
-            <SettingRow label={t('settings.data.download')} description="Journal, check-ins, and account details.">
+            <SettingRow label={t('settings.data.download')} description="Check-ins and account details.">
               <Button
                 size="sm"
                 variant="outline"

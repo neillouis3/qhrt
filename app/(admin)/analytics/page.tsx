@@ -16,7 +16,7 @@ import {
 } from '@hugeicons/core-free-icons';
 import { InsightCard } from '@/components/admin/InsightCard';
 import { ExportButton } from '@/components/admin/ExportButton';
-import { BarChart, LineChart } from '@/components/admin/AdminCharts';
+import { BarChart } from '@/components/admin/AdminCharts';
 import type { MemberAreaKey, MemberWindow } from '@/components/admin/adminAnalytics';
 import { useAdminActor } from '@/components/admin/useAdminActor';
 import { useAdminAnalytics } from '@/components/admin/useAdminAnalytics';
@@ -41,15 +41,6 @@ function formatNum(value: number): string {
 
 function peopleLabel(count: number): string {
   return count === 1 ? '1 person' : `${formatNum(count)} people`;
-}
-
-function moodLabel(score: number | null): string {
-  if (score == null) return 'No mood yet';
-  if (score < 1.5) return 'Heavy';
-  if (score < 2.5) return 'Low';
-  if (score < 3.5) return 'Steady';
-  if (score < 4.5) return 'Light';
-  return 'Bright';
 }
 
 function percent(part: number, whole: number): number {
@@ -117,7 +108,6 @@ export default function AdminInsights() {
     const rows = app?.series[focus] ?? app?.series.activity ?? [];
     return rows.slice(-days);
   }, [app, days, focus]);
-  const mood = useMemo(() => practice?.moodByDay.slice(-days) ?? [], [practice, days]);
   const areaMax = windowStats ? Math.max(...windowStats.areas.map((item) => item.count), 1) : 1;
   const focusLabel = focus === 'activity' ? 'All activity' : AREA_LABELS[focus];
 
@@ -144,7 +134,6 @@ export default function AdminInsights() {
   const rangeLabel = timeRange === '7d' ? 'the last 7 days' : 'the last 30 days';
   const totalActivity = windowStats.areas.reduce((sum, item) => sum + item.count, 0);
   const reflections = windowStats.reflections;
-  const moodMixTotal = moodWindow.moodMix.reduce((sum, item) => sum + item.count, 0);
 
   return (
     <AdminPage>
@@ -215,17 +204,15 @@ export default function AdminInsights() {
               active={focus === 'activity'}
               onPress={() => setFocus('activity')}
             />
-            {windowStats.areas.map((item) => (
+            {windowStats.areas.filter((item) => item.key !== 'journal').map((item) => (
               <AreaButton
                 key={item.key}
                 label={AREA_LABELS[item.key]}
                 count={item.count}
                 detail={
-                  item.key === 'journal'
-                    ? `${peopleLabel(item.people)} · ${formatNum(moodWindow.words)} words`
-                    : item.key === 'reflections'
-                      ? `${peopleLabel(item.people)} · ${formatNum(reflections.finished)} finished`
-                      : peopleLabel(item.people)
+                  item.key === 'reflections'
+                    ? `${peopleLabel(item.people)} · ${formatNum(reflections.finished)} finished`
+                    : peopleLabel(item.people)
                 }
                 share={item.count > 0 ? Math.max(6, percent(item.count, areaMax)) : 0}
                 active={focus === item.key}
@@ -280,31 +267,6 @@ export default function AdminInsights() {
       </Panel>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Panel
-          title="Journal mood"
-          description={
-            moodWindow.avgMood == null
-              ? `Average mood on notes in ${rangeLabel}.`
-              : `${moodLabel(moodWindow.avgMood)} on average · ${peopleLabel(moodWindow.writers)} wrote`
-          }
-        >
-          {mood.filter((row) => row.avg != null).length >= 2 ? (
-            <LineChart data={mood.map((row) => ({ date: row.date, value: row.avg }))} height={200} />
-          ) : moodMixTotal > 0 ? (
-            <div className="flex flex-col gap-3">
-              {moodWindow.moodMix.map((item) => (
-                <div key={item.label} className="grid grid-cols-[6rem_minmax(0,1fr)_2.5rem] items-center gap-3 text-sm">
-                  <span className="text-muted">{item.label}</span>
-                  <Meter value={percent(item.count, moodMixTotal)} />
-                  <span className="text-right tabular-nums">{item.count}</span>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <Empty>No journal moods in {rangeLabel}.</Empty>
-          )}
-        </Panel>
-
         <Panel title="Reflection" description={`Guided sessions in ${rangeLabel}.`}>
           <div className="grid grid-cols-3 divide-x divide-border">
             {[

@@ -177,7 +177,7 @@ export default function SleepThemePicker({
               <FocusPrimary label="Continue" onPress={() => setStep('statement')} />
             ) : (
               <FocusPrimary
-                label="Begin Guided QHRT Reflection"
+                label="Begin Guided Reflection"
                 isDisabled={!ready}
                 isPending={saving}
                 onPress={() => void begin()}

@@ -63,7 +63,7 @@ export default function CrisisResources({ variant = 'full' }: CrisisResourcesPro
       </div>
 
       <Typography type="body-xs" color="muted" className="px-1">
-        QHRT is self-paced wellness coaching, not therapy or emergency care.
+        Living with Deliberate Intention is a self-paced educational program, not therapy or emergency care.
       </Typography>
     </div>
   );

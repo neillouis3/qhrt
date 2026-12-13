@@ -63,7 +63,7 @@ export function isAdminPath(pathname: string | null | undefined): boolean {
   );
 }
 
-const PLATFORM_PATHS = ['/announcements', '/broadcasts', '/moderation', '/offers', '/platform'];
+const PLATFORM_PATHS = ['/announcements', '/broadcasts', '/moderation', '/offers', '/site-content', '/platform'];
 
 export function AdminPage({
   children,
@@ -151,12 +151,6 @@ const NAV_GROUPS: { label: string; items: NavEntry[] }[] = [
         match: (pathname) => pathname === '/messages' || pathname.startsWith('/messages/'),
       },
       {
-        href: '/analytics/journal',
-        label: 'Journal',
-        icon: PencilEdit02Icon,
-        match: (pathname) => pathname === '/analytics/journal' || pathname.startsWith('/analytics/journal/'),
-      },
-      {
         href: '/content',
         label: 'Content',
         icon: BookOpen01Icon,
@@ -209,6 +203,13 @@ const NAV_GROUPS: { label: string; items: NavEntry[] }[] = [
         match: (pathname) => pathname === '/offers' || pathname.startsWith('/offers/'),
       },
       {
+        href: '/site-content',
+        label: 'Site content',
+        icon: PencilEdit02Icon,
+        ownerOnly: true,
+        match: (pathname) => pathname === '/site-content' || pathname.startsWith('/site-content/'),
+      },
+      {
         href: '/platform',
         label: 'Platform settings',
         icon: Settings02Icon,
@@ -224,6 +225,7 @@ const PLATFORM_CRUMBS: { path: string; label: string; icon: IconSvgElement }[] =
   { path: '/broadcasts', label: 'Broadcasts', icon: Notification03Icon },
   { path: '/moderation', label: 'Moderation', icon: CheckmarkBadge01Icon },
   { path: '/offers', label: 'Pricing', icon: SaleTag01Icon },
+  { path: '/site-content', label: 'Site content', icon: PencilEdit02Icon },
   { path: '/platform', label: 'Platform settings', icon: Settings02Icon },
 ];
 
@@ -612,7 +614,7 @@ function crumbsFromRoute(
   themeTitle?: string | null,
   userTitle?: string | null
 ): Crumb[] {
-  const crumbs: Crumb[] = [{ href: '/dashboard', label: 'QHRT', logo: true }];
+  const crumbs: Crumb[] = [{ href: '/dashboard', label: 'Admin', logo: true }];
   const contentTab = contentTabFromPath(pathname, searchParams);
   const contentChild = CONTENT_CHILDREN.find((child) => child.tab === contentTab);
 
@@ -627,10 +629,6 @@ function crumbsFromRoute(
   }
   if (pathname.startsWith('/messages')) {
     crumbs.push({ label: 'Messages', icon: Mail01Icon });
-    return crumbs;
-  }
-  if (pathname.startsWith('/analytics/journal')) {
-    crumbs.push({ label: 'Journal', icon: PencilEdit02Icon });
     return crumbs;
   }
   if (pathname.startsWith('/analytics')) {

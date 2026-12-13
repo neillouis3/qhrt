@@ -5,17 +5,23 @@ import { buttonVariants } from '@heroui/react';
 import { useSession } from '@/hooks/useSession';
 
 /** Primary actions on the marketing home when logged out. */
-export function LandingCta() {
+export function LandingCta({
+  primaryLabel = 'Get Started',
+  secondaryLabel = 'Sign In',
+}: {
+  primaryLabel?: string;
+  secondaryLabel?: string;
+}) {
   const { session } = useSession();
   if (session !== null) return null;
 
   return (
     <div className="flex items-center gap-2">
       <Link href="/signup" className={buttonVariants({ size: 'sm', variant: 'primary' })}>
-        Get Started
+        {primaryLabel}
       </Link>
       <Link href="/login" className={buttonVariants({ size: 'sm', variant: 'outline' })}>
-        Sign In
+        {secondaryLabel}
       </Link>
     </div>
   );

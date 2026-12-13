@@ -3,9 +3,9 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = {
   title: {
     default: 'Home',
-    template: '%s | QHRT',
+    template: '%s | Living with Deliberate Intention',
   },
-  description: 'QHRT application',
+  description: 'Living with Deliberate Intention application',
 };
 
 export default function UserLayout({

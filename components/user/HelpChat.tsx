@@ -35,13 +35,13 @@ const TOPICS: Topic[] = [
   },
   {
     id: 'start',
-    label: 'How does QHRT work?',
+    label: 'How does the program work?',
     keywords: ['start', 'begin', 'new here', 'first time', 'how does', 'how do i use', 'what do i do', 'lost', 'confused', 'work'],
-    text: 'QHRT is a set of short, self-paced modules plus a few everyday tools. There’s no schedule to keep up with.',
+    text: 'The program is a set of short, self-paced modules plus a few everyday tools. There’s no schedule to keep up with.',
     steps: [
       'Home shows one suggested next step each time you visit.',
       'Lessons holds the modules. Each one is split into chapters of a few minutes.',
-      'The journal and quick practices (breathing, grounding, a one-minute pause) are always open.',
+      'The quick practices (breathing, grounding, a one-minute pause) are always open.',
       'Your profile keeps your progress, certificates and messages with the team.',
     ],
     tip: 'New here? Starting out walks you through the first few minutes.',
@@ -49,7 +49,7 @@ const TOPICS: Topic[] = [
       { label: 'Starting out', href: '/starting-out' },
       { label: 'Browse lessons', href: '/lessons' },
     ],
-    more: ['progress', 'access', 'journal'],
+    more: ['progress', 'access'],
   },
   {
     id: 'progress',
@@ -71,7 +71,7 @@ const TOPICS: Topic[] = [
     keywords: ['locked', 'lock', 'unlock', 'free', 'included', 'access', 'cant open', 'can’t open', 'paywall'],
     text: 'Some things come with every account, and other modules open with a package.',
     steps: [
-      'Always included: the Foundation lesson, your journal and all the quick practices.',
+      'Always included: the Foundation lesson and all the quick practices.',
       'Other modules open as soon as you buy a package that includes them.',
       'Settings → Billing → Packages shows what’s open, what you can add, and any expiry date.',
     ],
@@ -92,19 +92,6 @@ const TOPICS: Topic[] = [
     more: ['progress'],
   },
   {
-    id: 'journal',
-    label: 'How should I use the journal?',
-    keywords: ['journal', 'diary', 'mood', 'write', 'entry', 'entries', 'what to write'],
-    text: 'Write as much or as little as you like. One honest sentence is enough.',
-    steps: [
-      'Pick how today feels, then add a few words if you want to.',
-      'Stuck? Try “What took most of my energy today?” or “One thing that went okay.”',
-      'Look back over past entries to notice patterns across weeks.',
-    ],
-    links: [{ label: 'Open journal', href: '/journal' }],
-    more: ['privacy', 'feelings'],
-  },
-  {
     id: 'feelings',
     label: 'I feel overwhelmed',
     keywords: ['overwhelm', 'stress', 'anxious', 'anxiety', 'panic', 'calm', 'breath', 'breathe', 'sad', 'tired', 'cant sleep', 'can’t sleep', 'sleep', 'angry', 'upset', 'bad day'],
@@ -120,7 +107,7 @@ const TOPICS: Topic[] = [
       { label: 'Grounding · 2 min', href: '/wind-down/grounding' },
       { label: 'One-minute pause', href: '/pause' },
     ],
-    more: ['urgent', 'journal'],
+    more: ['urgent'],
   },
   {
     id: 'billing',
@@ -207,7 +194,7 @@ const TOPICS: Topic[] = [
     steps: [
       'In the app: choose what the bell shows, like next steps and streak notes.',
       'On this device: browser notifications, sound, and quiet hours at night.',
-      'Email: reminders, journal prompts, a weekly digest, and module updates.',
+      'Email: reminders, a weekly digest, and module updates.',
     ],
     tip: 'Receipts and changes to your access are always emailed.',
     links: [{ label: 'Notification settings', href: '/settings?tab=notifications' }],
@@ -217,7 +204,7 @@ const TOPICS: Topic[] = [
     id: 'appearance',
     label: 'Dark mode and language',
     keywords: ['dark', 'light', 'theme', 'mode', 'colour', 'color', 'contrast', 'language', 'french', 'text size', 'appearance'],
-    text: 'Settings → Appearance lets you make QHRT comfortable to look at.',
+    text: 'Settings → Appearance lets you make the program comfortable to look at.',
     steps: [
       'Theme mode: follow your device, or stay light or dark.',
       'Increase contrast for stronger edges.',
@@ -230,7 +217,7 @@ const TOPICS: Topic[] = [
     id: 'privacy',
     label: 'Privacy and my data',
     keywords: ['privacy', 'private', 'data', 'delete', 'export', 'download my', 'who can see', 'secure', 'safe'],
-    text: 'Your journal and reflections belong to your account, and you can take a copy anytime.',
+    text: 'Your reflections belong to your account, and you can take a copy anytime.',
     steps: [
       'Settings → Your data → Download my data saves everything in one file.',
       'Questions about what’s stored, or want your account deleted? Message the team and a person will handle it.',
@@ -276,7 +263,7 @@ function matchTopic(text: string): Topic | null {
 const GREETING: Message = {
   id: 0,
   from: 'bot',
-  text: 'Hi! Ask me anything about using QHRT, or pick a topic below.',
+  text: 'Hi! Ask me anything about using the program, or pick a topic below.',
   choices: MENU,
 };
 
@@ -339,7 +326,7 @@ export default function HelpChat({ label = 'Help' }: { label?: string }) {
       }
       if (topic.id === 'person') {
         if (canAskPerson) {
-          push({ from: 'bot', text: 'Of course. I’ll open a message to the QHRT team.' });
+          push({ from: 'bot', text: 'Of course. I’ll open a message to the team.' });
           window.setTimeout(() => setView('person'), 600);
         } else {
           push({

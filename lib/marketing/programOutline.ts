@@ -17,13 +17,13 @@ export const QHRT_STEPS = [
 ] as const;
 
 export const READY_TO_EXPLORE = {
-  title: 'Ready to Explore QHRT?',
-  body: 'Create an account to access the QHRT educational wellness modules and begin exploring at your own pace.',
+  title: 'Ready to Explore the Program?',
+  body: 'Create an account to access the educational modules and begin exploring at your own pace.',
   cta: 'Create My Account',
 } as const;
 
 export const PUBLIC_REVIEW = {
-  title: 'Is Self-Directed QHRT Right for Me?',
+  title: 'Is This Self-Directed Program Right for Me?',
   href: '/right-for-me',
 } as const;
 
@@ -55,13 +55,13 @@ export const OUTLINE_MODULES: OutlineModule[] = [
       {
         chapter: 2,
         title: 'Sleep, Daily Functioning & Quality of Life',
-        kicker: 'A QHRT Self-Directed Learning Experience',
+        kicker: 'A Self-Directed Learning Experience',
         summary:
           'Learn about your sleep patterns, explore personal choices and build a nighttime routine that supports the quality of life you want to create.',
       },
       {
         chapter: 3,
-        title: 'Guided QHRT Reflection',
+        title: 'Guided Reflection',
       },
     ],
   },
@@ -82,7 +82,7 @@ export const OUTLINE_MODULES: OutlineModule[] = [
       },
       {
         chapter: 3,
-        title: 'Guided QHRT Reflection',
+        title: 'Guided Reflection',
       },
     ],
   },

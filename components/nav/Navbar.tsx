@@ -61,7 +61,7 @@ function NavDropdown({
 }
 
 export default function Navbar({
-  logo = 'QHRT',
+  logo = 'Living with Deliberate Intention',
   logoHref = '/',
   links,
   rightContent,

@@ -88,7 +88,7 @@ export default function ProfileReflections() {
           No reflections yet
         </Typography>
         <Typography type="body-sm" color="muted" className="max-w-lg">
-          A Guided QHRT Reflection walks you through one theme: an evening picture, a morning picture, breathing, and a
+          A Guided Reflection walks you through one theme: an evening picture, a morning picture, breathing, and a
           new perspective to try. Each one you finish is kept here so you can look back on what shifted.
         </Typography>
         <Link href="/modules/sleep/themes" className={buttonVariants({ size: 'sm', variant: 'primary' })}>
@@ -182,7 +182,7 @@ export default function ProfileReflections() {
         {open ? (
           <div className="flex flex-col gap-5">
             <span className="text-xs text-muted">
-              Guided QHRT Reflection · {open.domainLabel} · {formatDate(open.updatedAt)}
+              Guided Reflection · {open.domainLabel} · {formatDate(open.updatedAt)}
             </span>
             {open.statement ? <Detail label="Statement you chose">{open.statement}</Detail> : null}
             <RatingShift before={open.before} after={open.after} />

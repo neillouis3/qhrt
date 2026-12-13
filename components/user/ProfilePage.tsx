@@ -25,14 +25,11 @@ import { certificateHref } from '@/lib/certificateHref';
 import { avatarSrcFromUser } from '@/lib/userAvatar';
 import { fullNameFromUser, initialsFromUser } from '@/lib/userName';
 import type { ModuleBadge } from '@/lib/moduleBadges';
-import type { HomeDiaryStats as HomeDiaryStatsData } from '@/lib/diaryStats';
-import { DIARY_MOODS, type DiaryMood } from '@/lib/types/diary';
 import { ONBOARDING_PRACTICE_TIMES, labelFor } from '@/lib/onboarding';
 
 type ProfileUser = NonNullable<ReturnType<typeof useSession>['session']>['user'];
 
 type ProfileData = {
-  diaryStats?: HomeDiaryStatsData;
   account?: {
     joinedAt: string | null;
     lastActiveAt: string | null;
@@ -48,7 +45,6 @@ type ProfileData = {
     lessonsCompleted: number;
     totalLessons: number;
     assessmentsCompleted: number;
-    diaryEntries: number;
     recent: Array<{
       id: string;
       type: string;
@@ -238,57 +234,6 @@ function ModuleRow({ module }: { module: AccessModule }) {
   );
 }
 
-const MOOD_LABEL = new Map(DIARY_MOODS.map((mood) => [mood.value, mood.label]));
-
-function JournalWeek({ stats }: { stats: HomeDiaryStatsData }) {
-  const average = stats.averageMoodThisWeek;
-  return (
-    <Section
-      title="Journal this week"
-      action={
-        <Link href="/journal" className="text-sm text-muted hover:text-foreground">
-          Open journal
-        </Link>
-      }
-    >
-      <div className="flex flex-col gap-4 rounded-2xl bg-default/25 p-4">
-        <div className="grid grid-cols-7 gap-1.5">
-          {stats.week.map((day) => (
-            <div key={day.date} className="flex flex-col items-center gap-1.5">
-              <span className="flex h-16 w-full items-end overflow-hidden rounded-lg bg-background/70">
-                {day.hasEntry ? (
-                  <span
-                    className="block w-full rounded-lg bg-brand/70"
-                    style={{ height: `${((day.mood ?? 3) / 5) * 100}%` }}
-                    title={day.mood ? MOOD_LABEL.get(day.mood) : 'Entry'}
-                  />
-                ) : null}
-              </span>
-              <span className="text-xs text-muted">{day.weekday.slice(0, 2)}</span>
-            </div>
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-          <span>
-            {stats.entriesThisWeek === 0
-              ? 'No entries yet this week.'
-              : `${stats.entriesThisWeek} ${stats.entriesThisWeek === 1 ? 'entry' : 'entries'}${
-                  average ? ` · mostly ${MOOD_LABEL.get(Math.round(average) as DiaryMood)?.toLowerCase()}` : ''
-                }`}
-          </span>
-          {!stats.todayHasEntry ? (
-            <Link href="/journal" className="font-medium text-brand hover:opacity-80">
-              Write today
-            </Link>
-          ) : (
-            <span>Written today</span>
-          )}
-        </div>
-      </div>
-    </Section>
-  );
-}
-
 function ProfileView({ user }: { user: ProfileUser }) {
   const [data, setData] = useState<ProfileData | null>(null);
   const [error, setError] = useState('');
@@ -449,7 +394,7 @@ function ProfileView({ user }: { user: ProfileUser }) {
             {tab === 'reflections' ? <ProfileReflections /> : null}
             {tab === 'overview' ? (
               <div className="flex flex-col gap-12">
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <StatTile
                     label="Chapters done"
                     value={data.activity.lessonsCompleted}
@@ -467,17 +412,6 @@ function ProfileView({ user }: { user: ProfileUser }) {
                     progress={openModules.length ? modulesFinished / openModules.length : undefined}
                   />
                   <StatTile label="Certificates" value={data.achievements.length} detail="earned" />
-                  <StatTile
-                    label="Journal entries"
-                    value={data.diaryStats?.totalEntries ?? data.activity.diaryEntries}
-                    detail={
-                      data.diaryStats?.streakDays
-                        ? `${data.diaryStats.streakDays}-day streak`
-                        : data.diaryStats?.entriesThisWeek
-                          ? `${data.diaryStats.entriesThisWeek} this week`
-                          : 'none this week'
-                    }
-                  />
                 </div>
 
                 <div className="grid gap-12 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-16">
@@ -596,7 +530,6 @@ function ProfileView({ user }: { user: ProfileUser }) {
                       )}
                     </Section>
 
-                    {data.diaryStats ? <JournalWeek stats={data.diaryStats} /> : null}
                   </div>
                 </div>
               </div>

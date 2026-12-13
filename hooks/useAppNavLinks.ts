@@ -11,7 +11,6 @@ export function useUserNavLinks(): NavItem[] {
   return useMemo(() => {
     const daily = [
       { name: t('nav.practice'), path: '/practice' },
-      { name: t('nav.diary'), path: '/journal' },
       { name: t('nav.listen'), path: '/listen' },
     ].filter((item) => pathEnabled(settings, item.path));
     return [

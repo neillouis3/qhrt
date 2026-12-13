@@ -24,7 +24,7 @@ export default async function MaintenancePage() {
         <div className="flex items-center gap-3">
           <Logo className="h-9 w-9" decorative />
           <Typography type="body" weight="medium">
-            QHRT
+            Living with Deliberate Intention
           </Typography>
         </div>
         <div className="flex flex-col gap-4">
@@ -39,7 +39,7 @@ export default async function MaintenancePage() {
           </Typography>
         </div>
         <Link href={active ? '/' : '/home'} className="text-sm text-brand hover:opacity-80">
-          {active ? 'Go to the QHRT site' : 'Go to Home'}
+          {active ? 'Go to the Living with Deliberate Intention site' : 'Go to Home'}
         </Link>
       </div>
     </div>

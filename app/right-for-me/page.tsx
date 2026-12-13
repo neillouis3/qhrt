@@ -3,125 +3,89 @@ import Link from 'next/link';
 import { Typography } from '@heroui/react';
 import { buttonVariants } from '@heroui/styles';
 import PublicPage from '@/components/layout/PublicPage';
-import { READY_TO_EXPLORE, THROUGH_QHRT } from '@/lib/marketing/programOutline';
+import { getSiteContent } from '@/lib/siteContent';
 
-export const metadata: Metadata = {
-  title: 'Is Self-Directed QHRT Right for Me?',
-};
+export const dynamic = 'force-dynamic';
 
-const activities = [
-  'guided self-reflection',
-  'emotional and archetypal language',
-  'noticing thoughts, feelings, and physical sensations',
-  'breathing and settling activities',
-  'structured wellness statements',
-  'reflection prompts',
-  'educational activities',
-  'observing personal responses',
-  'periods of reflection between sessions',
-  'opportunities to pause, reset, and continue at your own pace',
-];
+export async function generateMetadata(): Promise<Metadata> {
+  const content = await getSiteContent();
+  return { title: content.text('rfm.seoTitle') };
+}
 
-const supports = [
-  'personal awareness',
-  'self-understanding',
-  'personal growth',
-  'well-being',
-  'steadiness',
-  'confidence',
-  'quality of life',
-];
-
-export default function RightForMePage() {
+function BulletList({ items }: { items: string[] }) {
+  if (items.length === 0) return null;
   return (
-    <PublicPage
-      title="Is Self-Directed QHRT Right for Me?"
-      intro="Review what the program involves before you create an account. You can read this page without signing up."
-    >
+    <ul className="flex flex-col gap-2">
+      {items.map((item, index) => (
+        <li key={`${index}-${item}`} className="flex gap-3">
+          <span className="mt-2 size-1.5 shrink-0 rounded-full bg-primary" aria-hidden />
+          <Typography type="body" color="muted">
+            {item}
+          </Typography>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export default async function RightForMePage() {
+  const content = await getSiteContent();
+  const scope = [content.text('program.p4'), content.text('rfm.supports.note')].filter(Boolean).join(' ');
+
+  return (
+    <PublicPage title={content.text('rfm.title')} intro={content.text('rfm.intro')}>
       <div className="flex max-w-xl flex-col gap-12 pb-16">
         <section className="flex flex-col gap-4">
-          <Typography type="body">
-            QHRT is a self-paced, self-directed educational wellness program designed to help you
-            learn more about yourself and explore new ways of approaching everyday life.
-          </Typography>
+          <Typography type="body">{content.text('program.p1')}</Typography>
           <Typography type="body" color="muted">
-            You decide what feels relevant, how quickly you move through the program, and what you
-            choose to explore.
+            {content.text('program.p3')}
           </Typography>
         </section>
 
         <section className="flex flex-col gap-4">
           <Typography type="h4" weight="normal">
-            Through QHRT, you can:
+            {content.text('rfm.through.heading')}
           </Typography>
-          <ul className="flex flex-col gap-2">
-            {THROUGH_QHRT.map((item) => (
-              <li key={item} className="flex gap-3">
-                <span className="mt-2 size-1.5 shrink-0 rounded-full bg-primary" aria-hidden />
-                <Typography type="body" color="muted">
-                  {item}
-                </Typography>
-              </li>
-            ))}
-          </ul>
+          <BulletList items={content.strings('rfm.through.items')} />
         </section>
 
         <section className="flex flex-col gap-4">
           <Typography type="h4" weight="normal">
-            What to expect
+            {content.text('rfm.expect.heading')}
           </Typography>
           <Typography type="body" color="muted">
-            QHRT is a structured educational and self-directed wellness program. Activities may
-            include:
+            {content.text('rfm.expect.intro')}
           </Typography>
-          <ul className="flex flex-col gap-2">
-            {activities.map((item) => (
-              <li key={item} className="flex gap-3">
-                <span className="mt-2 size-1.5 shrink-0 rounded-full bg-primary" aria-hidden />
-                <Typography type="body" color="muted">
-                  {item}
-                </Typography>
-              </li>
-            ))}
-          </ul>
-          <Typography type="body" color="muted">
-            Some activities may bring strong or uncomfortable thoughts, feelings, memories, or
-            physical sensations into your awareness. You remain in control of your participation
-            and may pause or stop at any time.
-          </Typography>
+          <BulletList items={content.strings('rfm.expect.items')} />
+          {content.text('rfm.expect.note') ? (
+            <Typography type="body" color="muted">
+              {content.text('rfm.expect.note')}
+            </Typography>
+          ) : null}
         </section>
 
         <section className="flex flex-col gap-4">
           <Typography type="h4" weight="normal">
-            What QHRT is designed to support
+            {content.text('rfm.supports.heading')}
           </Typography>
-          <ul className="flex flex-col gap-2">
-            {supports.map((item) => (
-              <li key={item} className="flex gap-3">
-                <span className="mt-2 size-1.5 shrink-0 rounded-full bg-primary" aria-hidden />
-                <Typography type="body" color="muted">
-                  {item}
-                </Typography>
-              </li>
-            ))}
-          </ul>
-          <Typography type="body" color="muted">
-            QHRT is educational coaching, not therapy, medical care, or emergency support. If you
-            are in immediate danger in the United States, call 911. If you need to talk with
-            someone about suicidal thoughts or emotional distress, call or text 988.
-          </Typography>
+          <BulletList items={content.strings('rfm.supports.items')} />
+          {scope ? (
+            <Typography type="body" color="muted">
+              {scope}
+            </Typography>
+          ) : null}
         </section>
 
         <section className="flex flex-col gap-4">
           <Typography type="h4" weight="normal">
-            {READY_TO_EXPLORE.title}
+            {content.text('ready.title')}
           </Typography>
           <Typography type="body" color="muted">
-            {READY_TO_EXPLORE.body}
+            {content.text('ready.body')}
           </Typography>
           <div>
             <Link href="/signup" className={buttonVariants({ size: 'sm', variant: 'primary' })}>
-              {READY_TO_EXPLORE.cta}
+              {content.text('ready.button')}
             </Link>
           </div>
         </section>

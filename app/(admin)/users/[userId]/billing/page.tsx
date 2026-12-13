@@ -224,7 +224,7 @@ export default function UserBillingPage({ params }: { params: Promise<{ userId: 
                               if (!res.ok) throw new Error(json.error || 'Could not prepare the receipt.');
                               const email = typeof json.email === 'string' ? json.email : '';
                               const text = typeof json.text === 'string' ? json.text : '';
-                              window.location.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(`QHRT receipt · ${invoice.title}`)}&body=${encodeURIComponent(text)}`;
+                              window.location.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(`Receipt · ${invoice.title}`)}&body=${encodeURIComponent(text)}`;
                             })
                             .catch((err) => setNotice(err instanceof Error ? err.message : 'Could not prepare the receipt.'));
                         }}

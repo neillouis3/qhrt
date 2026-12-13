@@ -1,5 +1,4 @@
 export const USER_LOGS = [
-  { slug: 'journal', label: 'Journal logs' },
   { slug: 'lessons', label: 'Lesson logs' },
   { slug: 'questionnaires', label: 'Questionnaire logs' },
   { slug: 'reflections', label: 'Reflection logs' },

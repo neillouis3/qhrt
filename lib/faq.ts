@@ -1,9 +1,9 @@
 export const FAQ_ITEMS: { id: string; question: string; answer: string }[] = [
   {
     id: 'therapy',
-    question: 'Is QHRT therapy or medical care?',
+    question: 'Is Living with Deliberate Intention therapy or medical care?',
     answer:
-      'No. QHRT is coaching and education only, not therapy, counseling, or a clinical service. Check-ins are not diagnoses, and workbooks are not treatment plans. Who may provide those services is set by each state. If you have a health concern, talk to a professional licensed in your state.',
+      'No. Living with Deliberate Intention is an educational program only, not therapy, counseling, or a clinical service. Check-ins are not diagnoses, and workbooks are not treatment plans. Who may provide those services is set by each state. If you have a health concern, talk to a professional licensed in your state.',
   },
   {
     id: 'check-ins',
@@ -21,7 +21,7 @@ export const FAQ_ITEMS: { id: string; question: string; answer: string }[] = [
     id: 'free',
     question: 'Is it free? Do I need an appointment?',
     answer:
-      'QHRT is free to use. Create an account, pause whenever you like, and come back on your own schedule. There is no commute and no booking slot.',
+      'Living with Deliberate Intention is free to use. Create an account, pause whenever you like, and come back on your own schedule. There is no commute and no booking slot.',
   },
   {
     id: 'privacy',
@@ -33,7 +33,7 @@ export const FAQ_ITEMS: { id: string; question: string; answer: string }[] = [
     id: 'crisis',
     question: 'What if I need urgent help?',
     answer:
-      'QHRT is not emergency or crisis care. If you are in immediate danger in the United States, call 911. That number is the same in every state and territory. If you need to talk with someone, call or text 988. Your 988 contact is routed to a local crisis center, which can differ by state. Do not rely on this site in a crisis.',
+      'Living with Deliberate Intention is not emergency or crisis care. If you are in immediate danger in the United States, call 911. That number is the same in every state and territory. If you need to talk with someone, call or text 988. Your 988 contact is routed to a local crisis center, which can differ by state. Do not rely on this site in a crisis.',
   },
 ];
 

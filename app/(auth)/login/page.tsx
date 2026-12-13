@@ -4,7 +4,7 @@ import AuthScreen from '@/components/auth/AuthScreen';
 
 export const metadata: Metadata = {
   title: 'Sign in',
-  description: 'Sign in to QHRT',
+  description: 'Sign in to Living with Deliberate Intention',
 };
 
 export default function LoginPage() {

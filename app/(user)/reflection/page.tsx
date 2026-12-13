@@ -4,7 +4,7 @@ import ReflectionExperience from '@/components/reflection/ReflectionExperience';
 import { SLEEP_THEME_PATH } from '@/lib/reflection';
 
 export const metadata: Metadata = {
-  title: 'Guided QHRT Reflection',
+  title: 'Guided Reflection',
 };
 
 export default async function ReflectionPage({

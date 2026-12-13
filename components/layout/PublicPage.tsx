@@ -11,7 +11,7 @@ export default function PublicPage({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-1 flex-col items-center bg-background">
+    <div className="flex min-w-0 flex-1 flex-col items-center bg-background">
       <div className="flex w-full max-w-3xl flex-col px-6 lg:w-[60%] lg:max-w-none">
         <section className="flex flex-col gap-8 pt-12 pb-16 lg:pt-16 lg:pb-20">
           <div className="flex max-w-xl flex-col gap-4">

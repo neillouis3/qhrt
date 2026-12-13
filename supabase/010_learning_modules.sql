@@ -1,6 +1,6 @@
 -- ============================================================================
--- QHRT learning modules
--- A module (QHRT Foundation, Sleep) holds numbered lessons.
+-- Learning modules
+-- A module (Foundation, Sleep) holds numbered lessons.
 -- A lesson is either a step-by-step guide or an existing assessment.
 -- Run after 009_assessment_engine.sql in the Supabase SQL Editor.
 -- ============================================================================
@@ -74,8 +74,8 @@ VALUES
   (
     'b0000000-0000-4000-8000-000000000001',
     'qhrt-foundation',
-    'QHRT Foundation',
-    'The first module. Learn what QHRT is and what a session is like.',
+    'Foundation',
+    'The first module. Learn what the program is and what a session is like.',
     1
   ),
   (
@@ -92,14 +92,14 @@ VALUES (
   'b0000000-0000-4000-8000-000000000011',
   'b0000000-0000-4000-8000-000000000001',
   1,
-  'Starting out with QHRT',
+  'Starting out with the program',
   'A step-by-step look at how a session works.',
   'guide',
   $steps$[
-    {"title":"Welcome","paragraphs":["This guide explains what QHRT is, why it works, and what you can expect in a session."],"points":[]},
-    {"title":"Why stress lives in the body","paragraphs":["Stress turns on your body's fight or flight system."],"points":["Over time, stress can stay in muscles and organs.","QHRT helps your body let go of these stored patterns."]},
+    {"title":"Welcome","paragraphs":["This guide explains what the program is, why it works, and what you can expect in a session."],"points":[]},
+    {"title":"Why stress lives in the body","paragraphs":["Stress turns on your body's fight or flight system."],"points":["Over time, stress can stay in muscles and organs.","The program helps your body let go of these stored patterns."]},
     {"title":"How breathwork helps","paragraphs":["Breathing slowly and with intention calms your nervous system, eases tension, and helps your body feel safe.","You will learn a simple pattern."],"points":["Inhale for 3 counts.","Exhale for 5 counts."]},
-    {"title":"Understanding somatic sensations","paragraphs":["During QHRT, you may notice tightness, heat, pressure, tingling, or movement.","These sensations are normal and part of the release process."],"points":[]},
+    {"title":"Understanding somatic sensations","paragraphs":["During the program, you may notice tightness, heat, pressure, tingling, or movement.","These sensations are normal and part of the release process."],"points":[]},
     {"title":"The SUD scale","paragraphs":["You rate sensations from 1 to 10. This helps track your progress."],"points":["1 is very mild.","10 is very intense."]},
     {"title":"Archetypal emotions","paragraphs":["Your guide may say a word like one of these. The words help your body reach stored emotional patterns."],"points":["Blame","Shame","Fear","Abandonment"]},
     {"title":"What happens in a session","paragraphs":["You stay in full control the entire time."],"points":["Breathe in a steady rhythm.","Gently engage your core.","Focus on your guide's voice.","Scan your body.","Notice sensations.","Allow them to shift and release."]},

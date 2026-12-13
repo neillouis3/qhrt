@@ -3,7 +3,6 @@ import type { NextRequest } from 'next/server';
 import { createUserClient, supabaseServer } from '@/lib/supabaseClient';
 import { requireUser } from '@/lib/adminAuth';
 import { buildHomeActivity, buildHomeTutorial, nextLessonHomeNext, pickHomeNext } from '@/lib/home';
-import { buildHomeDiaryStats } from '@/lib/diaryStats';
 import { practiceTimeFromUser, homeCheckInFromUser } from '@/lib/userSettings';
 import { buildGentlePresence } from '@/lib/gentlePresence';
 import { pinnedFromUserMetadata } from '@/lib/pinnedPractices';
@@ -29,7 +28,7 @@ export async function GET(request: NextRequest) {
   const db = createUserClient(request);
 
   try {
-    const [progressRes, submissionsRes, diaryRes] = await Promise.all([
+    const [progressRes, submissionsRes] = await Promise.all([
       db
         .from('user_progress')
         .select('intake_completed, presenting_concern')
@@ -40,12 +39,6 @@ export async function GET(request: NextRequest) {
         .select('id, created_at, assessment_id, assessments(slug, title)')
         .eq('user_id', userId)
         .order('created_at', { ascending: false }),
-      db
-        .from('diary_entries')
-        .select('entry_date, mood, created_at')
-        .eq('user_id', userId)
-        .order('entry_date', { ascending: false })
-        .limit(120),
     ]);
 
     const submissions = submissionsRes.error ? [] : (submissionsRes.data ?? []);
@@ -62,13 +55,10 @@ export async function GET(request: NextRequest) {
       };
     }).filter((row) => row.slug && row.slug !== 'program-readiness');
 
-    const diaryEntries = diaryRes.error ? [] : (diaryRes.data ?? []);
-    const diaryStats = buildHomeDiaryStats(diaryEntries);
-
     const tutorial = buildHomeTutorial({
       intakeCompleted,
       assessmentsCompleted: submissions.length,
-      diaryCount: diaryStats.totalEntries,
+      diaryCount: 0,
     });
 
     const userMeta = (userResult.user.user_metadata ?? {}) as Record<string, unknown>;
@@ -84,7 +74,7 @@ export async function GET(request: NextRequest) {
     const signedInAt = userResult.user.last_sign_in_at;
     const signInDay = signedInAt ? toDateKey(new Date(signedInAt)) : null;
     const gentlePresence = buildGentlePresence({
-      diaryEntryDates: diaryEntries.map((row: { entry_date: string }) => row.entry_date),
+      diaryEntryDates: [],
       activityTimestamps: activityRows.map((row) => row.created_at),
       extraDates: openDays,
       openDates: signInDay ? [...openDays, signInDay] : openDays,
@@ -164,7 +154,6 @@ export async function GET(request: NextRequest) {
         next,
         activity,
         tutorial,
-        diaryStats,
         gentlePresence,
         pins,
         checkInWeek,

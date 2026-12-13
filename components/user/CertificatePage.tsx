@@ -239,7 +239,7 @@ export default function CertificatePage({ certificateKey }: { certificateKey: st
               <CertificateFrame />
               <div className="certificate-body">
                 <div className="certificate-intro">
-                  <p className="certificate-kicker">QHRT</p>
+                  <p className="certificate-kicker">Living with Deliberate Intention</p>
                   <h1 className="certificate-heading">Certificate of completion</h1>
                   <svg className="certificate-divider" viewBox="0 0 220 16" aria-hidden>
                     <path d="M4 8h78" />
@@ -257,7 +257,7 @@ export default function CertificatePage({ certificateKey }: { certificateKey: st
                   <p>
                     completed the <strong>{data.title}</strong> module.
                   </p>
-                  <p>A self-paced educational wellness program.</p>
+                  <p>A self-paced, self-directed educational program.</p>
                 </div>
                 <div className="certificate-foot">
                   <div className="certificate-meta certificate-meta-start">

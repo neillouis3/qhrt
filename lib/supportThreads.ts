@@ -211,7 +211,7 @@ export async function notifyMemberOfReply(userId: string, threadId: string, prev
   const { data, error } = await supabaseServer
     .from('notifications')
     .insert({
-      title: 'The QHRT team replied',
+      title: 'The team replied',
       body: preview.slice(0, 200),
       href: threadInboxHref(threadId),
       audience: 'all',

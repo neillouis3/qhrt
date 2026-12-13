@@ -11,6 +11,7 @@ import { requestHostOrigin } from '@/lib/appOrigin';
 import { isAppPath, isMarketingPath, splitHosts } from '@/lib/hosts';
 import { isAdminAccountPath } from '@/lib/adminAccountPaths';
 import { disabledFeatureForPath, getAppSettings } from '@/lib/appSettings';
+import { isRetiredJournalApi, isRetiredJournalPage } from '@/lib/appSettingsShared';
 import {
   createRequestClient,
   hasSupabaseAuthCookie,
@@ -84,6 +85,14 @@ export async function proxy(request: NextRequest) {
   const hostRedirect = splitHostRedirect(request);
   if (hostRedirect) return hostRedirect;
 
+  // The journal is being retired: its pages and APIs are not served to anyone.
+  if (isRetiredJournalApi(pathname)) {
+    return NextResponse.json({ error: 'The journal is no longer available.' }, { status: 404 });
+  }
+  if (isRetiredJournalPage(pathname)) {
+    return NextResponse.redirect(new URL('/home', request.url));
+  }
+
   // Skip API routes and static files — they don't need session checks.
   if (pathname.startsWith('/api/')) {
     return NextResponse.next();
@@ -107,6 +116,7 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith('/moderation') ||
     pathname.startsWith('/offers') ||
     pathname.startsWith('/platform') ||
+    pathname.startsWith('/site-content') ||
     isAdminAccountPath(pathname);
   const isUserRoute =
     pathname.startsWith('/home') ||
@@ -191,6 +201,7 @@ export async function proxy(request: NextRequest) {
       pathname.startsWith('/activity') ||
       pathname.startsWith('/broadcasts') ||
       pathname.startsWith('/offers') ||
+      pathname.startsWith('/site-content') ||
       pathname.startsWith('/platform');
     if (ownerOnly && adminTier === 1) {
       return NextResponse.redirect(new URL('/content', request.url));

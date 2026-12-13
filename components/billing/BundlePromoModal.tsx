@@ -133,7 +133,7 @@ export default function BundlePromoModal() {
     <Modal
       isOpen={open}
       onClose={() => setOpen(false)}
-      title="Open more of QHRT"
+      title="Open more of the program"
       heading={false}
       size="lg"
       className="w-[min(72rem,calc(100vw-2rem))]! max-w-none!"
@@ -172,7 +172,7 @@ export default function BundlePromoModal() {
             Compare access options
           </Link>
           <Typography type="body-xs" color="muted" className="max-w-2xl">
-            Prices are in USD and do not include applicable taxes. Foundation, your journal, and practice stay open on
+            Prices are in USD and do not include applicable taxes. Foundation and practice stay open on
             every plan.
           </Typography>
         </div>

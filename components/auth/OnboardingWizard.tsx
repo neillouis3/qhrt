@@ -343,7 +343,7 @@ export default function OnboardingWizard({ onComplete, onSkip }: OnboardingWizar
             />
 
             <OptionSelect
-              label="How did you find QHRT?"
+              label="How did you find the program?"
               placeholder="Select one"
               selectedKey={data.referral}
               onChange={(key) => update({ referral: key as OnboardingPayload['referral'] })}

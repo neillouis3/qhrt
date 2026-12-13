@@ -5,9 +5,9 @@ import { Button, Input, Label, TextArea, Typography } from '@heroui/react';
 import AppCard from '@/components/ui/AppCard';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { BubbleChatQuestionIcon } from '@hugeicons/core-free-icons';
-import FaqList from '@/components/marketing/FaqList';
+import FaqList, { type FaqCopyItem } from '@/components/marketing/FaqList';
 
-export default function FaqPage() {
+export default function FaqPage({ items }: { items: FaqCopyItem[] }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [question, setQuestion] = useState('');
@@ -43,7 +43,7 @@ export default function FaqPage() {
 
   return (
     <section className="flex flex-col gap-12 pb-8">
-      <FaqList />
+      <FaqList items={items} />
 
       <AppCard className="p-5 sm:p-6">
         <form onSubmit={onSubmit} className="flex flex-col gap-5">

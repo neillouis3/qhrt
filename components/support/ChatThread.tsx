@@ -72,7 +72,7 @@ export function ChatThread({
             <div key={entry.id} className={`flex flex-col gap-1 ${mine ? 'items-end' : 'items-start'}`}>
               {showName ? (
                 <span className="px-1 text-xs text-muted">
-                  {entry.author === 'admin' ? 'QHRT team' : viewer === 'admin' ? 'Member' : 'You'} ·{' '}
+                  {entry.author === 'admin' ? 'Team' : viewer === 'admin' ? 'Member' : 'You'} ·{' '}
                   {formatChatTime(entry.createdAt)}
                 </span>
               ) : null}

@@ -9,6 +9,32 @@ export type AppSettings = {
 
 export const FEATURE_KEYS: FeatureKey[] = ['breathe', 'wind_down', 'diary', 'reflection', 'practice'];
 
+/**
+ * The journal (diary) is being retired. It is switched off for everyone and cannot be
+ * turned back on from the admin settings. Flip this to false to bring it back while the
+ * code is still in the repo.
+ */
+export const JOURNAL_RETIRED = true;
+
+/** Features an admin can switch on or off. Retired features are hidden. */
+export const ADMIN_FEATURE_KEYS: FeatureKey[] = FEATURE_KEYS.filter((key) => !(JOURNAL_RETIRED && key === 'diary'));
+
+/** Pages and APIs that belong to the retired journal. Nothing under these paths is served. */
+export const RETIRED_JOURNAL_PAGES = ['/diary', '/journal', '/analytics/journal'];
+export const RETIRED_JOURNAL_APIS = ['/api/diary', '/api/admin/journal'];
+
+function underPath(pathname: string, base: string) {
+  return pathname === base || pathname.startsWith(`${base}/`);
+}
+
+export function isRetiredJournalPage(pathname: string) {
+  return JOURNAL_RETIRED && RETIRED_JOURNAL_PAGES.some((base) => underPath(pathname, base));
+}
+
+export function isRetiredJournalApi(pathname: string) {
+  return JOURNAL_RETIRED && RETIRED_JOURNAL_APIS.some((base) => underPath(pathname, base));
+}
+
 export const FEATURE_LABELS: Record<FeatureKey, { label: string; description: string }> = {
   breathe: { label: 'Breathe', description: 'The full-screen breathing exercise.' },
   wind_down: { label: 'Wind down', description: 'Grounding, muscle release, and settle practices.' },
@@ -29,7 +55,7 @@ export const FEATURE_ROUTES: Record<FeatureKey, string[]> = {
 export const DEFAULT_APP_SETTINGS: AppSettings = {
   maintenance: { enabled: false, message: '' },
   signupsEnabled: true,
-  features: { breathe: true, wind_down: true, diary: true, reflection: true, practice: true },
+  features: { breathe: true, wind_down: true, diary: !JOURNAL_RETIRED, reflection: true, practice: true },
   supportEnabled: true,
 };
 
@@ -47,7 +73,9 @@ export function settingsFromRows(rows: { key: string; value: unknown }[]): AppSe
       message: typeof maintenance.message === 'string' ? maintenance.message : '',
     },
     signupsEnabled: byKey.get('signups_enabled') !== false,
-    features: Object.fromEntries(FEATURE_KEYS.map((key) => [key, features[key] !== false])) as Record<
+    features: Object.fromEntries(
+      FEATURE_KEYS.map((key) => [key, JOURNAL_RETIRED && key === 'diary' ? false : features[key] !== false])
+    ) as Record<
       FeatureKey,
       boolean
     >,

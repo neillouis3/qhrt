@@ -48,7 +48,7 @@ export function PracticeFocusShell({
             {backLabel}
           </Link>
         ) : (
-          <Link href="/home" aria-label="QHRT home" className="flex items-center">
+          <Link href="/home" aria-label="Home" className="flex items-center">
             <Logo decorative />
           </Link>
         )}

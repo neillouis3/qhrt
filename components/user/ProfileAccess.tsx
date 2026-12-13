@@ -152,7 +152,7 @@ function PlanCard({
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
               <span className="text-base font-medium">Foundation</span>
               <p className="text-sm text-muted">
-                Free with your account: the Foundation lesson, your journal and every quick practice.
+                Free with your account: the Foundation lesson and every quick practice.
               </p>
             </div>
           </div>

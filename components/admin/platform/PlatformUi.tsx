@@ -130,7 +130,7 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 
 export async function sendJson<T = Record<string, unknown>>(
   url: string,
-  method: 'POST' | 'PATCH' | 'DELETE',
+  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   body: unknown
 ): Promise<T> {
   const res = await fetch(url, {

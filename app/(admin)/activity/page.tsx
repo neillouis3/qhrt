@@ -35,7 +35,6 @@ const FILTERS = [
   'Workbooks',
   'Badges',
   'Themes',
-  'Journal',
   'Accounts',
   'Announcements',
   'Broadcasts',

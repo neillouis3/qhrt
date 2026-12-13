@@ -65,8 +65,8 @@ export function buildMemberNudges({
       items.push({
         id: `streak:${presence.streakDays}`,
         title: `${presence.streakDays} days in a row`,
-        body: 'Keep it going with one chapter or a quick journal note.',
-        href: next?.href ?? '/journal',
+        body: 'Keep it going with one chapter or a short practice.',
+        href: next?.href ?? '/practice',
       });
     } else if (presence.streakDays === 1) {
       items.push({
@@ -79,7 +79,7 @@ export function buildMemberNudges({
       items.push({
         id: `streak:fresh:${toDateKey(new Date())}`,
         title: 'Start a fresh streak today',
-        body: 'Even a 1-minute pause or a single journal line counts.',
+        body: 'Even a 1-minute pause counts.',
         href: '/practice',
       });
     }

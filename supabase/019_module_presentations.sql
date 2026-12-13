@@ -48,7 +48,7 @@ VALUES (
         "What this work is, and how to move through it at a pace that feels manageable."
       ],
       "points": [],
-      "voiceover": "Welcome to the Sleep module. This introduction is the same kind of opening every QHRT module will have. For now, we start with sleep. It takes a few minutes. You can pause or leave whenever you need to."
+      "voiceover": "Welcome to the Sleep module. This introduction is the same kind of opening every module will have. For now, we start with sleep. It takes a few minutes. You can pause or leave whenever you need to."
     },
     {
       "key": "why_first",
@@ -58,7 +58,7 @@ VALUES (
         "Each module opens with a short deck like this, so you know what you are walking into."
       ],
       "points": [],
-      "voiceover": "Every module in QHRT begins with a short introduction. Sleep is the first path written in this form. The aim is simple. You should know what this work is, what it is not, and how to move through it at a pace that feels manageable."
+      "voiceover": "Every module in the program begins with a short introduction. Sleep is the first path written in this form. The aim is simple. You should know what this work is, what it is not, and how to move through it at a pace that feels manageable."
     },
     {
       "key": "what_it_is",
@@ -79,18 +79,18 @@ VALUES (
       "section": "What this is",
       "title": "What this module is not",
       "paragraphs": [
-        "QHRT does not diagnose or treat a sleep condition."
+        "The program does not diagnose or treat a sleep condition."
       ],
       "points": [
         "Not a sleep study",
         "Not a diagnosis",
         "Not a replacement for personal or professional support"
       ],
-      "voiceover": "This is not a sleep study, not a diagnosis, and not a replacement for care. QHRT is educational. If nights feel unsafe, unmanageable, or beyond what you want to hold alone, additional personal support is the right next step."
+      "voiceover": "This is not a sleep study, not a diagnosis, and not a replacement for care. The program is educational. If nights feel unsafe, unmanageable, or beyond what you want to hold alone, additional personal support is the right next step."
     },
     {
       "key": "sleep_in_the_body",
-      "section": "Sleep and QHRT",
+      "section": "Sleep and the program",
       "title": "Sleep in the body",
       "paragraphs": [
         "Rest is not only the hours you spend in bed."
@@ -100,12 +100,12 @@ VALUES (
         "A busy mind and held tension often show up together",
         "Noticing is enough to begin"
       ],
-      "voiceover": "Rest is not only the hours you spend in bed. The day's residue, a busy mind, and tension held in the body can follow you into the night. QHRT looks at those pieces together. You do not have to force anything. Noticing is enough to begin."
+      "voiceover": "Rest is not only the hours you spend in bed. The day's residue, a busy mind, and tension held in the body can follow you into the night. The program looks at those pieces together. You do not have to force anything. Noticing is enough to begin."
     },
     {
       "key": "how_qhrt_looks",
-      "section": "Sleep and QHRT",
-      "title": "How QHRT looks at sleep",
+      "section": "Sleep and the program",
+      "title": "How the program looks at sleep",
       "paragraphs": [
         "We start with a few questions. Then you choose what to practice."
       ],

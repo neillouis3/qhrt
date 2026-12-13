@@ -12,7 +12,7 @@ export const GEO_TTL_SECONDS = 60 * 60 * 24 * 14;
 const encoder = new TextEncoder();
 
 export function canadaGateMessage(): string {
-  return 'QHRT is the United States program and is not offered in any Canadian province or territory.';
+  return 'Living with Deliberate Intention is the United States program and is not offered in any Canadian province or territory.';
 }
 
 /**

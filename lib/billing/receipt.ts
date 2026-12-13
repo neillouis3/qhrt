@@ -142,7 +142,7 @@ export function receiptPdf(receipt: Receipt): Uint8Array {
   };
 
   ops.push('0.122 0.435 0.361 rg 56 770 6 6 re f');
-  text('QHRT', 68, 770, 11, { bold: true, gray: 0.11 });
+  text('Living with Deliberate Intention', 68, 770, 11, { bold: true, gray: 0.11 });
   text('Receipt', 539, 766, 22, { bold: true, right: true });
   text(`No. ${receipt.number}`, 539, 748, 10, { gray: 0.45, right: true });
 
@@ -172,7 +172,7 @@ export function receiptPdf(receipt: Receipt): Uint8Array {
 
   text(receipt.title, 56, 580, 12, { bold: true });
   text(formatReceiptAmount(receipt.amountCents), 539, 580, 12, { right: true });
-  text(receipt.kind === 'bundle' ? 'Bundle of QHRT modules' : 'QHRT module', 56, 564, 10, {
+  text(receipt.kind === 'bundle' ? 'Bundle of modules' : 'Module', 56, 564, 10, {
     gray: 0.45,
   });
   const summary =
@@ -192,11 +192,20 @@ export function receiptPdf(receipt: Receipt): Uint8Array {
   text(STATUS_LABEL[receipt.status], 539, 428, 9, { gray: 0.45, right: true });
 
   rule(110);
-  text('Thank you for learning with QHRT.', 56, 90, 10);
+  text('Thank you for learning with Living with Deliberate Intention.', 56, 90, 10);
   text(
-    'QHRT is a self-paced educational wellness program. It is not therapy or medical care.',
+    'Living with Deliberate Intention is a self-paced, self-directed educational program.',
     56,
-    74,
+    76,
+    8.5,
+    {
+      gray: 0.45,
+    }
+  );
+  text(
+    'It is exclusively educational and is not intended to provide medical, psychological, therapeutic or other healthcare services.',
+    56,
+    65,
     8.5,
     {
       gray: 0.45,
@@ -205,7 +214,7 @@ export function receiptPdf(receipt: Receipt): Uint8Array {
   text(
     'Keep this receipt for your records. Download it again any time from Settings > Billing.',
     56,
-    61,
+    54,
     8.5,
     {
       gray: 0.45,
@@ -220,7 +229,7 @@ export function receiptPdf(receipt: Receipt): Uint8Array {
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
     `<< /Length ${Buffer.byteLength(stream, 'latin1')} >>\nstream\n${stream}\nendstream`,
-    `<< /Title (${pdfText(`QHRT receipt ${receipt.number}`)}) /Producer (QHRT) >>`,
+    `<< /Title (${pdfText(`Living with Deliberate Intention receipt ${receipt.number}`)}) /Producer (Living with Deliberate Intention) >>`,
   ];
 
   let pdf = '%PDF-1.4\n%\xe2\xe3\xcf\xd3\n';

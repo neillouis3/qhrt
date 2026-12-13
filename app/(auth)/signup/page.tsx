@@ -4,7 +4,7 @@ import AuthScreen from '@/components/auth/AuthScreen';
 
 export const metadata: Metadata = {
   title: 'Create an account',
-  description: 'Create a QHRT account',
+  description: 'Create a Living with Deliberate Intention account',
 };
 
 export default function SignupPage() {

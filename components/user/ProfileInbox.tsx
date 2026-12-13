@@ -113,7 +113,7 @@ export default function ProfileInbox({
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1">
             <Typography type="h6">
-              New message to the QHRT team
+              New message to the team
             </Typography>
             <Typography type="body-sm" color="muted">
               Ask about a chapter, an exercise, or your account. A real person reads every message.
@@ -136,7 +136,7 @@ export default function ProfileInbox({
     if (currentNote) {
       return (
         <article className="flex flex-col gap-3">
-          <span className="text-xs text-muted">From QHRT · {formatChatTime(currentNote.createdAt)}</span>
+          <span className="text-xs text-muted">From the team · {formatChatTime(currentNote.createdAt)}</span>
           <Typography type="h6">
             {currentNote.title}
           </Typography>
@@ -171,7 +171,7 @@ export default function ProfileInbox({
             {threadTitle(thread)}
           </Typography>
           <span className="text-xs text-muted">
-            Conversation with the QHRT team · started {formatChatTime(thread.createdAt)}
+            Conversation with the team · started {formatChatTime(thread.createdAt)}
             {thread.status === 'closed' ? ' · closed' : ''}
           </span>
         </div>
@@ -233,7 +233,7 @@ export default function ProfileInbox({
           {loaded && items.length === 0 ? (
             <li className="rounded-2xl bg-default/20 px-5 py-10 text-center text-sm text-muted">
               {filter === 'updates'
-                ? 'No updates from QHRT yet.'
+                ? 'No updates yet.'
                 : 'No messages yet. Write to the team any time and the conversation will live here.'}
             </li>
           ) : null}
@@ -242,7 +242,7 @@ export default function ProfileInbox({
             const title = item.type === 'thread' ? threadTitle(item.thread) : item.note.title;
             const preview =
               item.type === 'thread'
-                ? `${item.thread.lastAuthor === 'admin' ? 'QHRT team: ' : 'You: '}${item.thread.preview}`
+                ? `${item.thread.lastAuthor === 'admin' ? 'Team: ' : 'You: '}${item.thread.preview}`
                 : item.note.body;
             return (
               <li key={item.key}>

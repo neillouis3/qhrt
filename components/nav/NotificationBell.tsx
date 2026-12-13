@@ -204,7 +204,7 @@ export default function NotificationBell() {
           </div>
           {items.length === 0 ? (
             <p className="px-4 pb-6 pt-2 text-sm text-muted">
-              Nothing new. Updates from the QHRT team show up here.
+              Nothing new. Updates from the team show up here.
             </p>
           ) : (
             <ul className="max-h-[60vh] overflow-y-auto border-t border-border">

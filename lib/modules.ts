@@ -15,7 +15,7 @@ export interface GuideStep {
   points: string[];
   section: string | null;
   voiceover: string;
-  /** Theme library for a Guided QHRT Reflection lesson, such as SLEEP. */
+  /** Theme library for a Guided Reflection lesson, such as SLEEP. */
   domain: string | null;
   /** Slide canvas color. Used when the slide has placed blocks. */
   background?: string | null;
@@ -232,7 +232,7 @@ export function minutesLabel(minutes: number): string {
   return minutes === 1 ? '1 min' : `${minutes} min`;
 }
 
-/** A Guided QHRT Reflection lesson is stored like any other lesson. Its screen keys mark it. */
+/** A Guided Reflection lesson is stored like any other lesson. Its screen keys mark it. */
 export function isReflectionLesson(steps: GuideStep[]): boolean {
   return steps.some((step) => step.key.startsWith('reflection-'));
 }
@@ -240,7 +240,7 @@ export function isReflectionLesson(steps: GuideStep[]): boolean {
 /** Chapter type as admins see it. Reflection chapters are stored as presentations but edited on their own. */
 export function chapterTypeLabel(lesson: { kind: LessonKind; steps: GuideStep[] }): string {
   if (lesson.kind === 'assessment') return lessonKindLabel(lesson.kind);
-  if (isReflectionLesson(lesson.steps)) return 'QHRT reflection';
+  if (isReflectionLesson(lesson.steps)) return 'Reflection';
   if (looksLikePresentation(lesson.steps)) return 'Presentation';
   return lessonKindLabel(lesson.kind);
 }

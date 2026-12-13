@@ -258,9 +258,6 @@ export default function PracticePage() {
             </section>
             <div className="flex flex-col gap-2 px-3 text-sm">
               <p className="text-muted">{weekLine}</p>
-              <Link href="/journal" className="w-fit text-brand hover:opacity-70">
-                Write in your journal
-              </Link>
             </div>
           </aside>
 

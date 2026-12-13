@@ -49,6 +49,7 @@ const APP_PREFIXES = [
   '/moderation',
   '/offers',
   '/platform',
+  '/site-content',
   '/maintenance',
   '/login',
   '/signup',

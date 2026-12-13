@@ -2,13 +2,14 @@
 
 import Link from 'next/link';
 import { Accordion, Typography } from '@heroui/react';
-import { FAQ_ITEMS } from '@/lib/faq';
 
-export default function FaqList() {
+export type FaqCopyItem = { question: string; answer: string; linkLabel: string; linkHref: string };
+
+export default function FaqList({ items }: { items: FaqCopyItem[] }) {
   return (
     <Accordion>
-      {FAQ_ITEMS.map((item) => (
-        <Accordion.Item key={item.id} id={item.id}>
+      {items.map((item, index) => (
+        <Accordion.Item key={`${index}-${item.question}`} id={`faq-${index}`}>
           <Accordion.Heading>
             <Accordion.Trigger className="px-0 py-5 font-normal tracking-tight hover:bg-transparent data-[hovered=true]:bg-transparent">
               <Typography type="body" className="font-normal tracking-tight">
@@ -19,21 +20,16 @@ export default function FaqList() {
           </Accordion.Heading>
           <Accordion.Panel>
             <Accordion.Body className="max-w-xl px-0 pb-5">
-              <Typography type="body-sm" color="muted">
-                {item.id === 'privacy' ? (
+              <Typography type="body-sm" color="muted" className="whitespace-pre-line">
+                {item.answer}
+                {item.linkLabel && item.linkHref ? (
                   <>
-                    You need to be signed in. Only you can see your own submissions. Staff with an
-                    admin role can manage content. We handle personal information under United
-                    States law, including the privacy law of your state. Those state laws differ.
-                    Read the{' '}
-                    <Link href="/privacy" className="text-brand hover:opacity-80">
-                      Privacy
-                    </Link>{' '}
-                    page for details.
+                    {' '}
+                    <Link href={item.linkHref} className="text-brand hover:opacity-80">
+                      {item.linkLabel}
+                    </Link>
                   </>
-                ) : (
-                  item.answer
-                )}
+                ) : null}
               </Typography>
             </Accordion.Body>
           </Accordion.Panel>

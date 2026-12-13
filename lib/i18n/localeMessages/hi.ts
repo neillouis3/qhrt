@@ -163,11 +163,11 @@ export const hi: MessageTree = {
   },
   crisis: {
     compactStart:
-      'QHRT coaching और शिक्षा है, therapy या crisis care नहीं। United States में कॉल या टेक्स्ट ',
+      'Living with Deliberate Intention एक शैक्षिक कार्यक्रम है, therapy या crisis care नहीं। United States में कॉल या टेक्स्ट ',
     compactMiddle: ' Suicide & Crisis Lifeline के लिए, या emergency में ',
     compactEnd: '।',
     intro:
-      'QHRT self-paced wellness coaching है, therapy या emergency सेवा नहीं। खतरे में हों तो नीचे दिए United States संसाधनों का उपयोग करें।',
+      'Living with Deliberate Intention एक self-paced शैक्षिक कार्यक्रम है, therapy या emergency सेवा नहीं। खतरे में हों तो नीचे दिए United States संसाधनों का उपयोग करें।',
     line988: '988 Suicide & Crisis Lifeline',
     line988Detail:
       '988 पर कॉल या टेक्स्ट, 24/7। आपको अपने इलाके के crisis center से जोड़ा जाता है, इसलिए center राज्य या territory के हिसाब से अलग हो सकता है। Veterans के लिए 1 दबाएँ। Spanish के लिए 2 दबाएँ, या 988 पर AYUDA टेक्स्ट करें।',

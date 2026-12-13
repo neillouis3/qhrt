@@ -510,7 +510,7 @@ export default function ReflectionExperience({ sessionId }: { sessionId: string 
     return (
       <FocusSessionLayout
         key={key}
-        progressLabel="Guided QHRT Reflection"
+        progressLabel="Guided Reflection"
         progress={progress}
         leadingActions={
           loaded && action ? (
@@ -609,7 +609,7 @@ export default function ReflectionExperience({ sessionId }: { sessionId: string 
       <>
         <ReflectionText
           step={step('reflection-selected')}
-          title="Guided QHRT Reflection"
+          title="Guided Reflection"
           fallback={[
             'You chose this because it feels relevant to something you have noticed in your own experience.',
             'You are not trying to determine why anything is happening.',
@@ -702,7 +702,7 @@ export default function ReflectionExperience({ sessionId }: { sessionId: string 
         {breathPhase === 'breathe' ? (
           <>
             <Typography type="body-sm" color="muted">
-              {step('reflection-rerate')?.paragraphs[2] || 'If the number is above 0, return to the QHRT breathing sequence and repeat.'}
+              {step('reflection-rerate')?.paragraphs[2] || 'If the number is above 0, return to the breathing sequence and repeat.'}
             </Typography>
             <BreathRhythm paused={breathPaused} />
             {controls(() => {
@@ -817,7 +817,7 @@ export default function ReflectionExperience({ sessionId }: { sessionId: string 
           step={step('reflection-daily-life')}
           title="Notice What Happens Naturally"
           fallback={[
-            'You have completed this Guided QHRT Reflection.',
+            'You have completed this Guided Reflection.',
             'There is nothing you need to force yourself to do differently.',
             'Let your everyday experience provide the information.',
           ]}
@@ -894,7 +894,7 @@ export default function ReflectionExperience({ sessionId }: { sessionId: string 
     <>
       <ReflectionText
         step={step('reflection-next')}
-        title="Your QHRT Reflection Is Complete"
+        title="Your Reflection Is Complete"
         fallback={['You can now choose what you would like to do next.', `You explored: ${theme}`]}
         hidePoints
       />

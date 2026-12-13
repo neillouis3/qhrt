@@ -289,7 +289,7 @@ export function LessonEditor({ moduleId, lessonId }: { moduleId: string; lessonI
       workspace={slides}
       title={
         reflection
-          ? lesson.title || 'Edit QHRT reflection'
+          ? lesson.title || 'Edit reflection'
           : slides
             ? isNew
               ? 'New presentation'
@@ -300,7 +300,7 @@ export function LessonEditor({ moduleId, lessonId }: { moduleId: string; lessonI
       }
       subtitle={
         reflection
-          ? 'Guided QHRT Reflection. Members choose a theme, then go through these screens with voice guidance.'
+          ? 'Guided Reflection. Members choose a theme, then go through these screens with voice guidance.'
           : lesson.kind === 'guide'
             ? 'A practice is a short sequence of steps people follow in this chapter.'
             : lesson.kind === 'assessment'

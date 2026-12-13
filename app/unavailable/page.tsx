@@ -6,7 +6,7 @@ import Logo from '@/components/ui/Logo';
 
 export const metadata: Metadata = {
   title: 'Not available here',
-  description: 'QHRT is the United States program and is not offered in any Canadian province or territory.',
+  description: 'Living with Deliberate Intention is the United States program and is not offered in any Canadian province or territory.',
   robots: {
     index: false,
     follow: false,
@@ -22,7 +22,7 @@ export default function UnavailablePage() {
         <div className="flex items-center gap-3">
           <Logo className="h-9 w-9" decorative />
           <Typography type="body" weight="medium">
-            QHRT
+            Living with Deliberate Intention
           </Typography>
         </div>
         <div className="flex flex-col gap-4">
@@ -40,7 +40,7 @@ export default function UnavailablePage() {
             and from US state law. This site does not follow those provincial regimes.
           </Typography>
           <Typography type="body" color="muted">
-            If you are working on QHRT, enter the developer code to continue.
+            If you are working on Living with Deliberate Intention, enter the developer code to continue.
           </Typography>
         </div>
         <Suspense fallback={null}>

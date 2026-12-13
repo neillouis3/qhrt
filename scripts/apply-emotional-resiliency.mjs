@@ -70,7 +70,7 @@ const chapters = [
         'what-it-is-not',
         'Introduction',
         'What this module is not',
-        ['QHRT does not diagnose, treat, or score how resilient you are. Nothing here has to be finished in one sitting.'],
+        ['The program does not diagnose, treat, or score how resilient you are. Nothing here has to be finished in one sitting.'],
         ['Not a diagnosis', 'Not a test', 'Not a replacement for personal or professional support']
       ),
       slide(

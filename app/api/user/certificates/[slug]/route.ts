@@ -55,7 +55,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ slu
         slug: course.slug,
         title: course.title,
         badge: course.badge,
-        holderName: fullNameFromUser(authUser.user, 'QHRT member'),
+        holderName: fullNameFromUser(authUser.user, 'Member'),
         earnedAt: typeof record.data.earned_at === 'string' ? record.data.earned_at : null,
         certificateKey: record.data.certificate_key,
         chapters: course.lessons.map((lesson, index) => ({

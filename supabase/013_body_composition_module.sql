@@ -96,7 +96,7 @@ VALUES (
   'What this module is, and the shape of the work.',
   'guide',
   $steps$[
-    {"title":"This is not a diet","paragraphs":["Body composition here means how it feels to live in your body: image, energy, hunger, rest, and the stories you tell about all of that.","QHRT does not prescribe food or training. It helps you notice patterns in the body and give them a little room."],"points":[]},
+    {"title":"This is not a diet","paragraphs":["Body composition here means how it feels to live in your body: image, energy, hunger, rest, and the stories you tell about all of that.","The program does not prescribe food or training. It helps you notice patterns in the body and give them a little room."],"points":[]},
     {"title":"Arrive first","paragraphs":["Before you think about changing anything, settle. A short practice is enough. The nervous system does better work when it does not feel hunted."],"points":["Sit or lie down.","Let the breath be ordinary.","You can stop at any time."]},
     {"title":"Name what is here","paragraphs":["Sometimes grief, fear, or anger is sitting with the body. Naming it is enough. You do not have to fix the feeling in this session."],"points":[]},
     {"title":"Old stories, then a new frame","paragraphs":["You will be asked what you would like to loosen, and how you would rather relate to your body. Write as little or as much as you want."],"points":[]},

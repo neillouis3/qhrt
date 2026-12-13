@@ -73,7 +73,7 @@ export default function TestimonialsPage() {
                 Share a note
               </Typography>
               <Typography type="body-sm" color="muted">
-                A sentence or two about how QHRT has been for you. After a quick review, it will
+                A sentence or two about how Living with Deliberate Intention has been for you. After a quick review, it will
                 appear on this page with your name.
               </Typography>
             </div>
@@ -120,7 +120,7 @@ export default function TestimonialsPage() {
 
       <div className="flex flex-col gap-4">
         <Typography type="h4" weight="normal">
-          From people using QHRT
+          From people using Living with Deliberate Intention
         </Typography>
         {loading ? (
           <Typography type="body-sm" color="muted">

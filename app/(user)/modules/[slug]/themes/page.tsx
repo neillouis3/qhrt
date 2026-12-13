@@ -8,7 +8,7 @@ import { isReflectionLesson, loadModule, reflectionDomainFromSteps } from '@/lib
 import { getSessionUserFromCookies } from '@/lib/sessionFromCookies';
 
 export const metadata: Metadata = {
-  title: 'Choose a QHRT Reflection Theme',
+  title: 'Choose a Reflection Theme',
 };
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {

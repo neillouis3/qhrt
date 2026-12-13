@@ -9,13 +9,12 @@ import {
   BookOpen01Icon,
   CheckListIcon,
   Mail01Icon,
-  Note04Icon,
   SparklesIcon,
   Sun03Icon,
 } from '@hugeicons/core-free-icons';
 import type { JourneyItem, JourneyKind, JourneySummary } from '@/app/api/user/journey/route';
 
-export type JourneyFilter = 'all' | 'learning' | 'reflections' | 'results' | 'journal';
+export type JourneyFilter = 'all' | 'learning' | 'reflections' | 'results';
 type Filter = JourneyFilter;
 
 const FILTERS: { id: Filter; label: string; kinds: JourneyKind[] | null }[] = [
@@ -23,7 +22,6 @@ const FILTERS: { id: Filter; label: string; kinds: JourneyKind[] | null }[] = [
   { id: 'learning', label: 'Learning', kinds: ['chapter', 'module'] },
   { id: 'reflections', label: 'Reflections', kinds: ['reflection'] },
   { id: 'results', label: 'Results', kinds: ['result'] },
-  { id: 'journal', label: 'Journal', kinds: ['journal'] },
 ];
 
 const ICONS: Record<JourneyKind, IconSvgElement> = {
@@ -32,7 +30,6 @@ const ICONS: Record<JourneyKind, IconSvgElement> = {
   module: Award01Icon,
   reflection: SparklesIcon,
   result: CheckListIcon,
-  journal: Note04Icon,
   message: Mail01Icon,
 };
 
@@ -48,7 +45,6 @@ const KIND_STYLE: Record<JourneyKind, { label: string; tint: string }> = {
   module: { label: 'Module finished', tint: 'bg-brand/15 text-brand' },
   reflection: { label: 'Reflection', tint: 'bg-warning/15 text-warning' },
   result: { label: 'Check-in', tint: 'bg-success/15 text-success' },
-  journal: { label: 'Journal', tint: 'bg-default/50 text-foreground/70' },
   message: { label: 'Message', tint: 'bg-default/50 text-foreground/70' },
 };
 
@@ -155,15 +151,14 @@ export default function ProfileJourney({
         { label: 'Modules finished', value: summary.modules },
         { label: 'Reflections', value: summary.reflections },
         { label: 'Check-ins', value: summary.results },
-        { label: 'Journal entries', value: summary.journal },
-        ...(summary.daysSinceJoined !== null ? [{ label: 'Days with QHRT', value: summary.daysSinceJoined }] : []),
+        ...(summary.daysSinceJoined !== null ? [{ label: 'Days in the program', value: summary.daysSinceJoined }] : []),
       ]
     : [];
 
   return (
     <div className="flex flex-col gap-8">
       {stats.length > 0 ? (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {stats.map((stat) => (
             <div key={stat.label} className="flex flex-col gap-0.5 rounded-2xl bg-default/25 px-4 py-3">
               <span className="text-2xl tracking-tight tabular-nums">{stat.value}</span>
@@ -190,7 +185,7 @@ export default function ProfileJourney({
 
       {groups.length === 0 ? (
         <p className="text-sm text-muted">
-          Nothing here yet. Chapters, reflections, check-ins, and journal entries will build your timeline as you go.
+          Nothing here yet. Chapters, reflections, and check-ins will build your timeline as you go.
         </p>
       ) : (
         <div className="flex flex-col gap-8">

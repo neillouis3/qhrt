@@ -6,7 +6,7 @@ import { moduleEarnedAt } from '@/lib/certificates';
 import { loadModules, withUserCompletions } from '@/lib/modules';
 import { supabaseServer } from '@/lib/supabaseClient';
 
-export type JourneyKind = 'joined' | 'chapter' | 'module' | 'reflection' | 'result' | 'journal' | 'message';
+export type JourneyKind = 'joined' | 'chapter' | 'module' | 'reflection' | 'result' | 'message';
 
 export type JourneyItem = {
   id: string;
@@ -22,7 +22,6 @@ export type JourneySummary = {
   modules: number;
   reflections: number;
   results: number;
-  journal: number;
   daysSinceJoined: number | null;
 };
 
@@ -40,7 +39,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const userId = userResult.user.id;
-    const [moduleResult, reflections, submissions, diary, support] = await Promise.all([
+    const [moduleResult, reflections, submissions, support] = await Promise.all([
       loadModules(),
       supabaseServer
         .from('reflection_sessions')
@@ -52,12 +51,6 @@ export async function GET(request: NextRequest) {
       supabaseServer
         .from('assessment_submissions')
         .select('id, created_at, result, assessments ( slug, title )')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false })
-        .limit(LIMIT),
-      supabaseServer
-        .from('diary_entries')
-        .select('id, title, entry_date, created_at')
         .eq('user_id', userId)
         .order('created_at', { ascending: false })
         .limit(LIMIT),
@@ -108,7 +101,7 @@ export async function GET(request: NextRequest) {
       items.push({
         id: `reflection-${row.id}`,
         kind: 'reflection',
-        title: `Reflection: ${row.theme_snapshot || 'Guided QHRT Reflection'}`,
+        title: `Reflection: ${row.theme_snapshot || 'Guided Reflection'}`,
         detail: `${row.source_domain === 'LIFE_TRANSITIONS' ? 'Life Transitions' : 'Sleep'}${shift}`,
         at: String(row.updated_at),
         href: '/profile?tab=reflections',
@@ -129,23 +122,12 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    for (const row of diary.error ? [] : (diary.data ?? [])) {
-      items.push({
-        id: `journal-${row.id}`,
-        kind: 'journal',
-        title: row.title?.trim() || 'Journal entry',
-        detail: 'Journal',
-        at: String(row.created_at ?? `${row.entry_date}T12:00:00`),
-        href: '/journal',
-      });
-    }
-
     for (const row of support.error ? [] : (support.data ?? [])) {
       const firstLine = String(row.message ?? '').split('\n')[0]?.slice(0, 80) ?? '';
       items.push({
         id: `message-${row.id}`,
         kind: 'message',
-        title: 'Wrote to the QHRT team',
+        title: 'Wrote to the team',
         detail: firstLine,
         at: String(row.created_at),
         href: `/profile?tab=inbox&thread=${row.id}`,
@@ -157,7 +139,7 @@ export async function GET(request: NextRequest) {
       items.push({
         id: 'joined',
         kind: 'joined',
-        title: 'Joined QHRT',
+        title: 'Joined the program',
         detail: 'Your journey started here',
         at: joinedAt,
         href: null,
@@ -171,7 +153,6 @@ export async function GET(request: NextRequest) {
       modules: modulesFinished,
       reflections: reflections.error ? 0 : (reflections.data ?? []).length,
       results: submissions.error ? 0 : (submissions.data ?? []).length,
-      journal: diary.error ? 0 : (diary.data ?? []).length,
       daysSinceJoined: joinedAt ? Math.max(0, Math.floor((Date.now() - Date.parse(joinedAt)) / 86_400_000)) : null,
     };
 

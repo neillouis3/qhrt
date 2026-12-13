@@ -19,7 +19,7 @@ export default function ContactSupportCard() {
             Ask a person
           </Typography>
           <Typography type="body-sm" color="muted">
-            Sign in to send a message directly to the QHRT team and see your past notes.
+            Sign in to send a message directly to the team and see your past notes.
           </Typography>
           <div className="pt-1">
             <Link href="/login" className={buttonVariants({ size: 'sm', variant: 'primary' })}>

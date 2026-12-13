@@ -84,7 +84,7 @@ async function deliver(
 ): Promise<{ ok: true } | { ok: false; detail: string }> {
   const key = process.env.RESEND_API_KEY?.trim();
   if (!key) return { ok: false, detail: 'RESEND_API_KEY is not set' };
-  const from = process.env.EMAIL_FROM?.trim() || 'QHRT <onboarding@resend.dev>';
+  const from = process.env.EMAIL_FROM?.trim() || 'Living with Deliberate Intention <onboarding@resend.dev>';
   const replyTo = process.env.EMAIL_REPLY_TO?.trim();
   try {
     const res = await fetch('https://api.resend.com/emails', {

@@ -1,4 +1,4 @@
-/** Participant copy and voice scripts for Guided QHRT Reflection. */
+/** Participant copy and voice scripts for Guided Reflection. */
 
 export const REFLECTION_PATH = '/reflection';
 export const SLEEP_THEME_PATH = '/modules/sleep/themes';
@@ -314,7 +314,7 @@ export type ReflectionScreen = {
 
 /** The fixed sequence of reflection screens. Admins edit the words; the player keeps the order. */
 export const REFLECTION_SCREENS: ReflectionScreen[] = [
-  { key: 'reflection-selected', name: 'Guided QHRT Reflection', points: true, button: true },
+  { key: 'reflection-selected', name: 'Guided Reflection', points: true, button: true },
   { key: 'reflection-evening', name: 'Picture One Specific Evening', points: true, button: true },
   { key: 'reflection-morning', name: 'Picture the Following Morning', points: true, button: true },
   { key: 'reflection-frustration', name: 'Hold Only the Morning Picture', points: true, button: true },
@@ -331,7 +331,7 @@ export const REFLECTION_SCREENS: ReflectionScreen[] = [
   { key: 'reflection-noticed', name: 'What Did You Notice?' },
   {
     key: 'reflection-next',
-    name: 'Your QHRT Reflection Is Complete',
+    name: 'Your Reflection Is Complete',
     points: true,
     pointsHint: `One line per next step, written as Title: description. In order: ${NEXT_STEPS.map((item) => item.title).join(', ')}.`,
   },
@@ -407,7 +407,7 @@ export function reflectionSpeech(cue: ReflectionCue, theme: string, statement: s
     case 'frustration':
       return 'Keep only the picture of the following morning in your mind. Notice yourself in that picture. Now notice any frustration you feel about having made the evening choice that you associate with this morning experience. Do not analyze the frustration. Simply notice how strong it feels.';
     case 'after-rating':
-      return 'Remember your number. Keep the morning picture gently in mind. We will now use the QHRT breathing sequence.';
+      return 'Remember your number. Keep the morning picture gently in mind. We will now use the breathing sequence.';
     case 'breathing':
       return 'Keep the morning picture gently in your awareness. Notice the frustration attached to that picture. Now inhale gently through your nose. One. Two. Three. Exhale gently through your mouth. One. Two. Three. Four. Five. As you exhale, gently engage your lower abdominal muscles. Again. Inhale. One. Two. Three. Exhale. One. Two. Three. Four. Five. Continue following the breathing rhythm. Keep the morning picture in your awareness. There is nothing you need to analyze. Simply continue breathing and noticing.';
     case 'rerate':
@@ -423,10 +423,10 @@ export function reflectionSpeech(cue: ReflectionCue, theme: string, statement: s
     case 'perspective':
       return 'Look at the change you noticed in your evening and morning pictures. Which perspective best reflects that shift? Choose the statement that feels most accurate to you. Or create your own.';
     case 'daily-life':
-      return 'You have completed this QHRT Reflection. Return now to your usual daily life. There is nothing you need to force yourself to do differently. Simply notice what happens. Notice your evening choices. Notice whether the activity you explored feels the same or different. Notice when you choose to end your evening. And notice how you experience the following morning. Let your actual experience provide the information.';
+      return 'You have completed this reflection. Return now to your usual daily life. There is nothing you need to force yourself to do differently. Simply notice what happens. Notice your evening choices. Notice whether the activity you explored feels the same or different. Notice when you choose to end your evening. And notice how you experience the following morning. Let your actual experience provide the information.';
     case 'noticed':
       return 'When you return, choose the description that fits best. Noticeably different. Some differences. Similar to before. Variable. Something new became noticeable. Or not enough information yet. What did you notice about your evening choices and your next-morning experience? You may write a note, or leave it blank. When you are ready, continue.';
     case 'next':
-      return `You have completed this Guided QHRT Reflection for ${selectedTheme}. You may continue observing. You may return to ${lessonName(domain)}. Or you may explore another theme. Work with one theme at a time. Observe what you notice in real life. Return whenever another aspect of your ${experienceName(domain)} feels worth exploring.`;
+      return `You have completed this Guided Reflection for ${selectedTheme}. You may continue observing. You may return to ${lessonName(domain)}. Or you may explore another theme. Work with one theme at a time. Observe what you notice in real life. Return whenever another aspect of your ${experienceName(domain)} feels worth exploring.`;
   }
 }

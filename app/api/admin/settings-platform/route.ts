@@ -16,7 +16,11 @@ export async function GET(request: NextRequest) {
   const admin = await requireOwner(request);
   if (admin instanceof NextResponse) return admin;
 
-  const { data, error } = await supabaseServer.from('app_settings').select('key, value, updated_at');
+  // Only the platform switches: the table also holds site wording and preview drafts.
+  const { data, error } = await supabaseServer
+    .from('app_settings')
+    .select('key, value, updated_at')
+    .in('key', ['maintenance', 'signups_enabled', 'features', 'support_enabled']);
   if (error) {
     if (missingRelation(error)) {
       return NextResponse.json({ settings: DEFAULT_APP_SETTINGS, schemaMissing: true, updatedAt: null });

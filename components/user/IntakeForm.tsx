@@ -42,7 +42,7 @@ const steps = [
   { key: 'current', title: 'Wellness & resilience audit' },
   { key: 'regulation', title: 'When stress runs high' },
   { key: 'sleep', title: 'Sleep & rest habits' },
-  { key: 'goals', title: 'Your coaching goals' },
+  { key: 'goals', title: 'Your goals' },
 ];
 
 export default function IntakeForm({ onComplete, onCancel }: IntakeFormProps) {

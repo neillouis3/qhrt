@@ -20,7 +20,7 @@ type ActivityRow = {
   at: string;
 };
 
-const FILTERS = ['All', 'Modules', 'Chapters', 'Questionnaires', 'Workbooks', 'Badges', 'Themes', 'Journal', 'Accounts'] as const;
+const FILTERS = ['All', 'Modules', 'Chapters', 'Questionnaires', 'Workbooks', 'Badges', 'Themes', 'Accounts'] as const;
 
 type AreaFilter = (typeof FILTERS)[number];
 

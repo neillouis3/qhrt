@@ -108,7 +108,7 @@ INSERT INTO workbooks (id, title, description, url, display_order) VALUES
   ('a0000000-0000-4000-8000-000000000002', 'Weekly Routine Reset', 'Rebuild rhythm when stress is noticeable but manageable.', '/diary', 2),
   ('a0000000-0000-4000-8000-000000000003', 'The Overcoming Overwhelm & Boundaries Playbook', 'Prioritize limits and recovery when load feels high.', '/journeys', 3),
   ('a0000000-0000-4000-8000-000000000004', 'Foundations of Mental Toughness: Daily Bounce-Back Routine', 'Small daily reps to strengthen recovery after setbacks.', '/diary', 4),
-  ('a0000000-0000-4000-8000-000000000005', 'Your coaching dashboard', 'Keep going with focus areas, diary, and Home suggestions.', '/home', 5),
+  ('a0000000-0000-4000-8000-000000000005', 'Your dashboard', 'Keep going with focus areas, diary, and Home suggestions.', '/home', 5),
   ('a0000000-0000-4000-8000-000000000006', 'Leadership & Elite Mindset Trajectories', 'Challenge-tier workbook when bounce-back is already strong.', '/journeys', 6),
   ('a0000000-0000-4000-8000-000000000007', 'The Assertive ''No'' Workbook', 'Practice saying no when your energy is depleted.', '/diary', 7),
   ('a0000000-0000-4000-8000-000000000008', 'Workplace Wind-Down Boundaries', 'Protect your evenings from work messages and email.', '/diary', 8),

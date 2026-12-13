@@ -41,16 +41,10 @@ export async function GET(request: NextRequest, context: { params: Promise<{ use
   }
   const account = authData.user;
 
-  const [roleResult, progressResult, journalResult, lessonsResult, submissionsResult, reflectionsResult, moodsResult, ratingsResult] =
+  const [roleResult, progressResult, lessonsResult, submissionsResult, reflectionsResult, moodsResult, ratingsResult] =
     await Promise.all([
       supabaseServer.from('user_roles').select('role, admin_tier').eq('user_id', userId).maybeSingle(),
       supabaseServer.from('user_progress').select('*').eq('user_id', userId).maybeSingle(),
-      supabaseServer
-        .from('diary_entries')
-        .select('id, entry_date, title, body, mood, created_at')
-        .eq('user_id', userId)
-        .order('entry_date', { ascending: false })
-        .limit(40),
       supabaseServer
         .from('module_lesson_completions')
         .select('id, completed_at, lesson_id')
@@ -201,7 +195,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ use
   const onboarding = [
     ['Age', typeof meta.age === 'number' ? String(meta.age) : null],
     ['Pronouns', labelFor(ONBOARDING_PRONOUNS, text(meta.pronouns)) ?? null],
-    ['Heard about QHRT', labelFor(ONBOARDING_REFERRALS, text(meta.referral_source)) ?? null],
+    ['Heard about the program', labelFor(ONBOARDING_REFERRALS, text(meta.referral_source)) ?? null],
     ['Facing', text(progress.presenting_concern_other) || null],
     ['Sleep', labelFor(ONBOARDING_SLEEP, text(progress.sleep_quality)) ?? null],
     ['Regulation', labelFor(ONBOARDING_REGULATION, text(progress.regulation_issue)) ?? null],
@@ -251,13 +245,6 @@ export async function GET(request: NextRequest, context: { params: Promise<{ use
     },
     billing,
     logs: {
-      journal: rowsOf(journalResult).map((row) => ({
-        id: text(row.id),
-        date: text(row.entry_date),
-        title: text(row.title) || 'Journal entry',
-        body: text(row.body),
-        mood: typeof row.mood === 'number' ? row.mood : null,
-      })),
       lessons: lessonRows.map((row) => ({
         id: text(row.id),
         title: lessonTitles.get(text(row.lesson_id)) || 'Lesson',

@@ -6,6 +6,7 @@ import NavbarLayout from '@/components/nav/NavbarLayout';
 import NavbarProvider from '@/components/nav/NavbarProvider';
 import { Providers } from '@/app/providers';
 import type { NavItem } from '@/components/nav/NavbarProvider';
+import { PROGRAM_NAME, PROGRAM_SUMMARY } from '@/lib/program';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   variable: '--font-plus-jakarta',
@@ -20,11 +21,10 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: 'QHRT',
-    template: '%s | QHRT',
+    default: PROGRAM_NAME,
+    template: `%s | ${PROGRAM_NAME}`,
   },
-  description:
-    'QHRT is a self-paced, self-directed educational wellness program designed to help you learn more about yourself and explore new ways of approaching everyday life.',
+  description: PROGRAM_SUMMARY,
 };
 
 const adminLinks: NavItem[] = [

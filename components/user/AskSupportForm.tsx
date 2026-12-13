@@ -69,7 +69,7 @@ export default function AskSupportForm({
               </Typography>
             )}
             <Typography type="body-sm" color="muted">
-              Send a note to the QHRT team. A real person reads every message and replies here and in your Inbox.
+              Send a note to the team. A real person reads every message and replies here and in your Inbox.
             </Typography>
           </div>
           {threads.length > 0 ? (
@@ -96,7 +96,7 @@ export default function AskSupportForm({
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
         <Typography type="body-sm" color="muted">
-          Your conversations with the QHRT team
+          Your conversations with the team
         </Typography>
         <Button size="sm" variant="primary" onPress={() => setView('new')}>
           New message
@@ -124,7 +124,7 @@ export default function AskSupportForm({
                   </span>
                 </span>
                 <span className="truncate text-xs text-muted">
-                  {thread.lastAuthor === 'admin' ? 'QHRT team: ' : 'You: '}
+                  {thread.lastAuthor === 'admin' ? 'Team: ' : 'You: '}
                   {thread.preview}
                 </span>
               </span>

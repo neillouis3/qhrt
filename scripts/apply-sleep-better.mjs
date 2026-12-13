@@ -1,6 +1,6 @@
 /**
  * Sleep module 1: Sleep Education & Self-Observation.
- * The deck teaches sleep, then hands off to the Guided QHRT Reflection.
+ * The deck teaches sleep, then hands off to the Guided Reflection.
  * The older Daily Functioning self-check stays stored and is not shown.
  */
 import { createClient } from '@supabase/supabase-js';
@@ -526,7 +526,7 @@ const dailyFunctioning = await supabase
   .from('module_lessons')
   .update({
     title: 'Sleep, Daily Functioning & Quality of Life',
-    description: 'A QHRT Self-Directed Learning Experience',
+    description: 'A Self-Directed Learning Experience',
     is_active: false,
     updated_at: now,
   })
@@ -540,7 +540,7 @@ if (dailyFunctioning.error) {
 const moduleSave = await supabase
   .from('learning_modules')
   .update({
-    description: 'Learn about sleep and notice what seems relevant. Then explore one theme at a time in the Guided QHRT Reflection.',
+    description: 'Learn about sleep and notice what seems relevant. Then explore one theme at a time in the Guided Reflection.',
     updated_at: now,
   })
   .eq('id', MODULE_ID);

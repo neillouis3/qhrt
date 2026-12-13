@@ -1,5 +1,5 @@
 /**
- * Stores the Guided QHRT Reflection screens on each lesson that uses them.
+ * Stores the Guided Reflection screens on each lesson that uses them.
  * The player keeps the sequence. Admins edit the screens on the lesson.
  */
 import { createClient } from '@supabase/supabase-js';
@@ -51,7 +51,7 @@ function screens(closing) {
   return [
     screen(
       'reflection-selected',
-      'Guided QHRT Reflection',
+      'Guided Reflection',
       [
         'You chose this because it feels relevant to something you have noticed in your own experience.',
         'You are not trying to determine why anything is happening.',
@@ -130,12 +130,12 @@ function screens(closing) {
       [
         'Keep the same morning picture in mind.',
         'How strong does the frustration feel now?',
-        'If the number is above 0, return to the QHRT breathing sequence and repeat.',
+        'If the number is above 0, return to the breathing sequence and repeat.',
         'If the number is 0, continue to the next step.',
       ],
       [],
       'Continue',
-      'Keep the same morning picture in mind. How strong does the frustration feel now? If the number is above zero, return to the QHRT breathing sequence and repeat. If the number is zero, continue to the next step.'
+      'Keep the same morning picture in mind. How strong does the frustration feel now? If the number is above zero, return to the breathing sequence and repeat. If the number is zero, continue to the next step.'
     ),
     screen(
       'reflection-evening-return',
@@ -187,7 +187,7 @@ function screens(closing) {
       'reflection-daily-life',
       'Notice What Happens Naturally',
       [
-        'You have completed this Guided QHRT Reflection.',
+        'You have completed this Guided Reflection.',
         'There is nothing you need to force yourself to do differently.',
         'Over the next several evenings, simply notice what happens.',
         'Let your everyday experience provide the information.',
@@ -201,7 +201,7 @@ function screens(closing) {
         'whether something new becomes noticeable',
       ],
       'Begin Observation',
-      'You have completed this Guided QHRT Reflection. There is nothing you need to force yourself to do differently. Over the next several evenings, simply notice your choices, when you end the evening, and what you notice the following morning. Let your everyday experience provide the information.'
+      'You have completed this Guided Reflection. There is nothing you need to force yourself to do differently. Over the next several evenings, simply notice your choices, when you end the evening, and what you notice the following morning. Let your everyday experience provide the information.'
     ),
     screen(
       'reflection-noticed',
@@ -216,7 +216,7 @@ function screens(closing) {
     ),
     screen(
       'reflection-next',
-      'Your QHRT Reflection Is Complete',
+      'Your Reflection Is Complete',
       [
         'You can now choose what you would like to do next.',
         closing.note,
@@ -267,7 +267,7 @@ async function saveLesson(id, moduleId, position, description, steps) {
     id,
     module_id: moduleId,
     position,
-    title: 'Guided QHRT Reflection',
+    title: 'Guided Reflection',
     description,
     steps,
     assessment_id: null,
@@ -295,7 +295,7 @@ await saveLesson(
       'Explore Another Theme: Return to your themes and choose another one that feels relevant.',
       'Return to Sleep Education: Return to the Sleep Education & Self-Observation module.',
     ],
-    voiceover: 'You have completed this Guided QHRT Reflection for {theme}. You can continue observing, explore another theme, or return to Sleep Education and Self-Observation. Explore one theme at a time.',
+    voiceover: 'You have completed this Guided Reflection for {theme}. You can continue observing, explore another theme, or return to Sleep Education and Self-Observation. Explore one theme at a time.',
   })
 );
 
@@ -312,7 +312,7 @@ await saveLesson(
       'Explore Another Theme: Return and choose another perspective that feels relevant.',
       'Return to Life Transitions: Return to the Life Transitions modules.',
     ],
-    voiceover: 'You have completed this Guided QHRT Reflection for {theme}. You can continue observing, explore another perspective, or return to Life Transitions. Explore one theme at a time.',
+    voiceover: 'You have completed this Guided Reflection for {theme}. You can continue observing, explore another perspective, or return to Life Transitions. Explore one theme at a time.',
   })
 );
 

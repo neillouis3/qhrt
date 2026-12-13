@@ -1,7 +1,7 @@
 /**
  * Sleep module 2: Observe, Choose, and Experiment.
  * Source: Sleep, Daily Functioning & Quality of Life (30 pages).
- * The Guided QHRT Reflection stays the next module. The last slide opens theme selection.
+ * The Guided Reflection stays the next module. The last slide opens theme selection.
  */
 import { createClient } from '@supabase/supabase-js';
 import { readFileSync } from 'fs';
@@ -47,7 +47,7 @@ function slide(key, section, title, paragraphs, points = []) {
 }
 
 const slides = [
-  slide('cover', 'Sleep, Daily Functioning & Quality of Life', 'A QHRT Self-Directed Learning Experience', [
+  slide('cover', 'Sleep, Daily Functioning & Quality of Life', 'A Self-Directed Learning Experience', [
     'Learn about your sleep patterns, explore personal choices and build a nighttime routine that supports the quality of life you want to create.',
   ]),
   slide('daily-picture', 'Daily life', 'Sleep Is Part of the Daily Quality-of-Life Picture', [
@@ -226,13 +226,13 @@ const slides = [
   ]),
   slide('similar', 'Still information', 'Similar Is Still Information', [
     'If you notice little or no difference:',
-    'QHRT is a learning loop. You can keep observing, choosing and experimenting at your own pace.',
+    'The program is a learning loop. You can keep observing, choosing and experimenting at your own pace.',
   ], [
     'Record what you explored.',
     'Record the perspective you chose.',
     'Record the experiment you tried.',
     'Note that the experience felt similar.',
-    'Return to the QHRT Sleep Exploration Map.',
+    'Return to the Sleep Exploration Map.',
     'Choose another area to observe, if you wish.',
     'Design another small experiment.',
     'Observe again.',
@@ -240,7 +240,7 @@ const slides = [
   slide('day-ends', 'When the day ends', 'What Do I Notice When the Waking Day Ends?', [
     'I want to understand what I notice when I transition from my waking day toward sleep.',
     'What do I notice myself doing, thinking or expecting at this point in my evening?',
-    'Then follow the QHRT learning sequence: Teach, Observe, Reflect, Choose, Experiment, Record, Learn.',
+    'Then follow the learning sequence: Teach, Observe, Reflect, Choose, Experiment, Record, Learn.',
   ], [
     'unfinished tasks come to mind',
     'planning tomorrow',
@@ -276,7 +276,7 @@ const slides = [
     'continued activity',
   ]),
   slide('learning-loop', 'Your choices', 'Your Learning Loop, Your Choices', [
-    'QHRT helps participants learn about their own patterns, consider optional perspectives, make personal choices, try small real-world experiments and record what they notice.',
+    'The program helps participants learn about their own patterns, consider optional perspectives, make personal choices, try small real-world experiments and record what they notice.',
     'You remain the observer and decision-maker throughout.',
   ], [
     'Teach: Learn about the topic.',
@@ -328,7 +328,7 @@ const slides = [
   ]),
   slide('references', 'References', 'References', [
     'General sleep information on these slides is supported by the following public sources.',
-    'Program content and reflection prompts were provided by the QHRT program. This presentation is an educational, self-paced learning experience. It is not a diagnostic, assessment or treatment tool.',
+    'Program content and reflection prompts were provided by the program. This presentation is an educational, self-paced learning experience. It is not a diagnostic, assessment or treatment tool.',
   ], [
     'Brigham and Women\'s Hospital. (2016). Sleep diary. Healthy Sleep, Brigham Sleep Health Institute. https://healthysleep.bwh.harvard.edu/wp-content/uploads/2016/12/Sleep-Diary.pdf',
     'Centers for Disease Control and Prevention. (n.d.). About sleep. https://www.cdc.gov/sleep/about/',
@@ -340,10 +340,10 @@ const slides = [
     'National Heart, Lung, and Blood Institute. (n.d.). How sleep works: Why is sleep important? https://www.nhlbi.nih.gov/health/sleep/why-sleep-important',
     'National Heart, Lung, and Blood Institute. (n.d.). Sleep deprivation and deficiency: How sleep affects your health. https://www.nhlbi.nih.gov/health/sleep-deprivation/health-effects',
   ]),
-  slide('guided-reflection', 'Guided QHRT Reflection', 'Continue With Your Selected Theme', [
+  slide('guided-reflection', 'Guided Reflection', 'Continue With Your Selected Theme', [
     'You have selected something you would like to explore further.',
-    'Your chosen theme can now be used in the separate Guided QHRT Reflection.',
-    'The guided experience will take you step by step through a structured QHRT reflection using your selected theme.',
+    'Your chosen theme can now be used in the separate Guided Reflection.',
+    'The guided experience will take you step by step through a structured reflection using your selected theme.',
     'Afterward, return to your everyday routine and notice what happens naturally.',
     'You can return to this Sleep Education & Self-Observation module later and select another theme if you would like to explore something else.',
     'Explore one theme at a time. Observe what you notice. Return whenever another aspect of your sleep experience feels worth exploring.',
@@ -417,7 +417,7 @@ const row = {
   module_id: MODULE_ID,
   position: 2,
   title: 'Observe, Choose, and Experiment',
-  description: 'Sleep, Daily Functioning & Quality of Life\nA QHRT Self-Directed Learning Experience',
+  description: 'Sleep, Daily Functioning & Quality of Life\nA Self-Directed Learning Experience',
   steps: slides,
   assessment_id: null,
   is_active: true,

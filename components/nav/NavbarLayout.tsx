@@ -127,7 +127,7 @@ export default function NavbarLayout({ children }: NavbarLayoutProps) {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <Navbar logo="QHRT" logoHref="/" links={links} rightContent={rightContent} />
+      <Navbar logo="Living with Deliberate Intention" logoHref="/" links={links} rightContent={rightContent} />
       <main className={`relative flex flex-1 w-full ${isHome ? 'overflow-x-clip' : ''}`}>{children}</main>
       {isUserRoute && user ? <HelpChat /> : null}
     </div>

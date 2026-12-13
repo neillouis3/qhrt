@@ -2,10 +2,10 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: {
-    default: 'QHRT Admin',
-    template: '%s | QHRT Admin',
+    default: 'Living with Deliberate Intention Admin',
+    template: '%s | Living with Deliberate Intention Admin',
   },
-  description: 'QHRT admin dashboard',
+  description: 'Living with Deliberate Intention admin dashboard',
 };
 
 export default function AdminLayout({

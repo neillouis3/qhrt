@@ -1,6 +1,6 @@
 /**
  * Adds the Life Transitions lesson: two education modules, plus reflection perspectives.
- * Guided QHRT Reflection is the first module in the participant lesson page.
+ * Guided Reflection is the first module in the participant lesson page.
  */
 import { createClient } from '@supabase/supabase-js';
 import { readFileSync } from 'fs';
@@ -180,13 +180,13 @@ const understanding = [
   laidOut(
     'welcome',
     'Life Transitions & Continuity',
-    'Life Transitions and Continuity. Understanding Change, Loss, and What We Carry Forward. A self-paced educational wellness module.',
+    'Life Transitions and Continuity. Understanding Change, Loss, and What We Carry Forward. A self-paced educational module.',
     [
       photo('/life-transitions/m1-cover.jpg', 0, 0, 960, 540),
       text(72, 140, 760, 120, 'Life Transitions\n& Continuity', { size: 44, weight: 600 }),
       rule(72, 272, 280),
       text(72, 296, 680, 80, 'Understanding Change, Loss,\nand What We Carry Forward', { size: 22, weight: 600 }),
-      text(72, 388, 560, 36, 'A self-paced educational wellness module', { size: 16, color: MUTED }),
+      text(72, 388, 560, 36, 'A self-paced educational module', { size: 16, color: MUTED }),
     ]
   ),
   laidOut(
@@ -415,13 +415,13 @@ const exploring = [
   laidOut(
     'welcome',
     'Exploring Your Experience',
-    'Life Transitions and Continuity. Exploring Your Experience and What You Want to Carry Forward. A self-paced educational wellness module.',
+    'Life Transitions and Continuity. Exploring Your Experience and What You Want to Carry Forward. A self-paced educational module.',
     [
       photo('/life-transitions/m2-01.jpg', 0, 0, 960, 540),
       text(72, 140, 760, 80, 'Life Transitions\n& Continuity', { size: 44, weight: 600 }),
       rule(72, 248, 280),
       text(72, 276, 760, 90, 'Exploring Your Experience and\nWhat You Want to Carry Forward', { size: 22, weight: 600 }),
-      text(72, 388, 640, 36, 'A self-paced educational wellness module', { size: 16, color: MUTED }),
+      text(72, 388, 640, 36, 'A self-paced educational module', { size: 16, color: MUTED }),
     ]
   ),
   laidOut(
@@ -823,13 +823,13 @@ const exploring = [
   laidOut(
     'optional-next',
     'Optional Next Step',
-    'You may now choose whether you would like to take a participant-selected perspective into the separate Guided QHRT Reflection.',
+    'You may now choose whether you would like to take a participant-selected perspective into the separate Guided Reflection.',
     [
       text(48, 32, 860, 40, 'Optional Next Step', { size: 28, weight: 600, color: MUTED }),
       text(48, 88, 860, 72, 'Explore Your Selected\nPerspective Further', { size: 32, weight: 600 }),
       text(48, 180, 820, 64, 'You may now choose whether you would like to take a participant-selected perspective into the separate:', { size: 16 }),
-      text(48, 260, 700, 32, 'GUIDED QHRT REFLECTION', { size: 18, weight: 600 }),
-      text(72, 320, 760, 140, 'Continue to Guided QHRT Reflection\n\nSave my selected perspective for later\n\nReturn to Life Transitions & Continuity\n\nFinish for now', { size: 18 }),
+      text(48, 260, 700, 32, 'GUIDED REFLECTION', { size: 18, weight: 600 }),
+      text(72, 320, 760, 140, 'Continue to Guided Reflection\n\nSave my selected perspective for later\n\nReturn to Life Transitions & Continuity\n\nFinish for now', { size: 18 }),
     ]
   ),
   laidOut(
@@ -929,7 +929,7 @@ const moduleSave = await supabase.from('learning_modules').upsert({
   id: MODULE_ID,
   slug: 'life-transitions',
   title: 'Life Transitions & Continuity',
-  description: 'Change, loss, and what can continue. Start with the Guided QHRT Reflection, then the education modules and their questions.',
+  description: 'Change, loss, and what can continue. Start with the Guided Reflection, then the education modules and their questions.',
   display_order: 4,
   is_active: true,
   updated_at: now,
@@ -965,14 +965,14 @@ await saveLesson(
   UNDERSTANDING_ID,
   1,
   'Understanding Change, Loss, and What We Carry Forward',
-  'A self-paced educational wellness module.',
+  'A self-paced educational module.',
   understanding
 );
 await saveLesson(
   EXPLORING_ID,
   2,
   'Exploring Your Experience and What You Want to Carry Forward',
-  'A self-paced educational wellness module.',
+  'A self-paced educational module.',
   exploring
 );
 

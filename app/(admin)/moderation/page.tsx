@@ -287,7 +287,7 @@ export default function ModerationPage() {
             const busy = busyId === item.id;
             const draft = drafts[item.id] ?? item.answer ?? '';
             const mailto = item.email
-              ? `mailto:${item.email}?subject=${encodeURIComponent('Your question to QHRT')}&body=${encodeURIComponent(
+              ? `mailto:${item.email}?subject=${encodeURIComponent('Your question to the program')}&body=${encodeURIComponent(
                   `${draft}\n\n> ${item.question}`
                 )}`
               : null;

@@ -42,7 +42,7 @@ function SidebarBody({
       <div className="flex h-[var(--app-navbar-height)] shrink-0 items-center px-6">
         <Link
           href="/home"
-          aria-label="QHRT home"
+          aria-label="Home"
           className="flex items-center text-foreground transition-opacity hover:opacity-70"
         >
           <Logo decorative />
@@ -134,7 +134,7 @@ export default function FocusSessionLayout({
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <header className={`flex h-[var(--app-navbar-height)] shrink-0 items-center justify-between gap-3 px-6 lg:hidden ${immersive ? 'hidden' : ''}`}>
-          <Link href="/home" aria-label="QHRT home" className="flex items-center">
+          <Link href="/home" aria-label="Home" className="flex items-center">
             <Logo decorative />
           </Link>
           <div className="flex items-center gap-1">

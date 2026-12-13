@@ -12,7 +12,7 @@ import {
   sendJson,
   SettingRow,
 } from '@/components/admin/platform/PlatformUi';
-import { DEFAULT_APP_SETTINGS, FEATURE_KEYS, FEATURE_LABELS, type AppSettings } from '@/lib/appSettingsShared';
+import { ADMIN_FEATURE_KEYS, DEFAULT_APP_SETTINGS, FEATURE_LABELS, type AppSettings } from '@/lib/appSettingsShared';
 
 export default function PlatformSettingsPage() {
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_APP_SETTINGS);
@@ -74,7 +74,7 @@ export default function PlatformSettingsPage() {
     );
   }
 
-  const featuresOff = FEATURE_KEYS.filter((key) => !settings.features[key]).length;
+  const featuresOff = ADMIN_FEATURE_KEYS.filter((key) => !settings.features[key]).length;
 
   return (
     <AdminPage>
@@ -164,7 +164,7 @@ export default function PlatformSettingsPage() {
               : { label: `${featuresOff} off`, tone: 'warning' }
           }
         >
-          {FEATURE_KEYS.map((key) => (
+          {ADMIN_FEATURE_KEYS.map((key) => (
             <SettingRow key={key} label={FEATURE_LABELS[key].label} description={FEATURE_LABELS[key].description}>
               <Toggle
                 label={FEATURE_LABELS[key].label}

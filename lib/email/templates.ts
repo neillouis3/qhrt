@@ -46,12 +46,12 @@ function layout(input: {
       <tr>
         <td align="center">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;padding:36px 32px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:${INK};font-size:15px;line-height:24px;">
-            <tr><td style="font-size:12px;letter-spacing:0.28em;color:${MUTED};padding-bottom:20px;">QHRT</td></tr>
+            <tr><td style="font-size:12px;letter-spacing:0.28em;color:${MUTED};padding-bottom:20px;">Living with Deliberate Intention</td></tr>
             <tr><td style="font-size:22px;line-height:30px;font-weight:600;padding-bottom:16px;">${escapeHtml(input.heading)}</td></tr>
             <tr><td>${input.body}${action}${footnote}</td></tr>
           </table>
           <p style="max-width:560px;margin:16px auto 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:${MUTED};font-size:12px;line-height:18px;">
-            QHRT is a self-paced educational wellness program. It is not therapy or medical care.<br>
+            Living with Deliberate Intention is a self-paced, self-directed educational program. It is exclusively educational and is not intended to provide medical, psychological, therapeutic or other healthcare services.<br>
             <a href="${escapeHtml(input.settingsHref)}" style="color:${MUTED};">Choose which emails you get</a>
           </p>
         </td>
@@ -76,13 +76,13 @@ function settingsHref(appUrl: string) {
 }
 
 export function welcomeEmail({ name, appUrl }: Base): EmailContent {
-  const greeting = name ? `Welcome, ${name}.` : 'Welcome to QHRT.';
+  const greeting = name ? `Welcome, ${name}.` : 'Welcome to Living with Deliberate Intention.';
   const intro =
-    'QHRT walks you through short chapters, guided reflections, and small practices you can try in your own day. Go at your own pace. Nothing here is graded.';
+    'Living with Deliberate Intention walks you through short chapters, guided reflections, and small practices you can try in your own day. Go at your own pace. Nothing here is graded.';
   const steps =
     'A good first step is the Foundation module. It takes about ten minutes and sets up everything that comes after.';
   return {
-    subject: 'Welcome to QHRT',
+    subject: 'Welcome to Living with Deliberate Intention',
     html: layout({
       preheader: 'Your first step is a short Foundation chapter.',
       heading: greeting,
@@ -124,7 +124,7 @@ export function receiptEmail(
     )
     .join('');
   return {
-    subject: `Your QHRT receipt for ${input.title}`,
+    subject: `Your Living with Deliberate Intention receipt for ${input.title}`,
     html: layout({
       preheader: `${input.title} · ${input.amount}`,
       heading: 'Receipt',
@@ -137,7 +137,7 @@ export function receiptEmail(
     }),
     text: textVersion(
       [
-        'QHRT receipt',
+        'Living with Deliberate Intention receipt',
         '',
         body,
         '',
@@ -149,7 +149,7 @@ export function receiptEmail(
       settingsHref(appUrl)
     ),
     attachments: input.pdfBase64
-      ? [{ filename: `QHRT-receipt-${input.receiptNumber}.pdf`, content: input.pdfBase64 }]
+      ? [{ filename: `receipt-${input.receiptNumber}.pdf`, content: input.pdfBase64 }]
       : undefined,
   };
 }
@@ -158,10 +158,10 @@ export function replyEmail(input: Base & { preview: string; threadId: string }):
   const href = `${input.appUrl}/profile?tab=inbox&thread=${encodeURIComponent(input.threadId)}`;
   const quote = input.preview.length > 600 ? `${input.preview.slice(0, 600)}…` : input.preview;
   return {
-    subject: 'The QHRT team replied',
+    subject: 'The team replied',
     html: layout({
       preheader: quote.slice(0, 120),
-      heading: 'The QHRT team replied',
+      heading: 'The team replied',
       body: `<div style="border-left:3px solid ${BRAND};padding:4px 0 4px 16px;margin:0 0 8px;color:${INK};">${paragraphs(quote)}</div>`,
       action: { label: 'Read and reply', href },
       footnote:
@@ -169,7 +169,7 @@ export function replyEmail(input: Base & { preview: string; threadId: string }):
       settingsHref: settingsHref(input.appUrl),
     }),
     text: textVersion(
-      ['The QHRT team replied:', '', quote, '', `Read and reply: ${href}`],
+      ['The team replied:', '', quote, '', `Read and reply: ${href}`],
       settingsHref(input.appUrl)
     ),
   };
@@ -199,7 +199,7 @@ export function reminderEmail(
   const lead = input.name ? `Hi ${input.name},` : 'Hi,';
   const body = input.next
     ? `It has been about a week. Your next step is waiting where you left it: ${input.next.title} (${input.next.detail}). A few quiet minutes is enough.`
-    : 'It has been about a week. Your journal, practices, and modules are where you left them. A few quiet minutes is enough.';
+    : 'It has been about a week. Your practices and modules are where you left them. A few quiet minutes is enough.';
   const href = input.next?.href ?? `${input.appUrl}/home`;
   return {
     subject: 'Pick up where you left off',
@@ -207,7 +207,7 @@ export function reminderEmail(
       preheader: input.next ? `Next up: ${input.next.title}` : 'A few quiet minutes is enough.',
       heading: 'Pick up where you left off',
       body: paragraphs(`${lead}\n\n${body}`),
-      action: { label: input.next ? 'Continue' : 'Open QHRT', href },
+      action: { label: input.next ? 'Continue' : 'Open Living with Deliberate Intention', href },
       footnote: 'We send this at most once after each quiet stretch.',
       settingsHref: settingsHref(input.appUrl),
     }),

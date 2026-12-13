@@ -13,13 +13,13 @@ import { useLiveOffers } from '@/hooks/useCatalogOffers';
 import { BILLING_OFFERS, coreOffers, lessonsOfferPath, themedBundles, type BillingOffer } from '@/lib/billing/catalog';
 
 const COMPARE_ROWS: Array<{ label: string; plans: string[] }> = [
-  { label: 'Journal, practice, and check-ins', plans: ['included', 'module-sleep', 'module-life-transitions', 'program'] },
+  { label: 'Practice and check-ins', plans: ['included', 'module-sleep', 'module-life-transitions', 'program'] },
   { label: 'Starting Out', plans: ['included', 'module-sleep', 'module-life-transitions', 'program'] },
-  { label: 'QHRT Foundation module', plans: ['included', 'module-sleep', 'module-life-transitions', 'program'] },
+  { label: 'Foundation module', plans: ['included', 'module-sleep', 'module-life-transitions', 'program'] },
   { label: 'Badges and certificates for finished modules', plans: ['included', 'module-sleep', 'module-life-transitions', 'program'] },
   { label: 'Sleep module', plans: ['module-sleep', 'program'] },
   { label: 'Life Transitions module', plans: ['module-life-transitions', 'program'] },
-  { label: 'Guided QHRT Reflection', plans: ['module-sleep', 'module-life-transitions', 'program'] },
+  { label: 'Guided Reflection', plans: ['module-sleep', 'module-life-transitions', 'program'] },
   { label: 'Body Composition module', plans: ['program'] },
   { label: 'Modules added later', plans: ['program'] },
   { label: 'One payment, no subscription', plans: ['module-sleep', 'module-life-transitions', 'program'] },
@@ -35,13 +35,13 @@ const PRICING_FAQ = [
     id: 'free',
     question: 'What can I use without paying?',
     answer:
-      'Foundation stays open with any account. That includes Starting Out, the QHRT Foundation module, your journal, practice, and check-ins.',
+      'Foundation stays open with any account. That includes Starting Out, the Foundation module, practice, and check-ins.',
   },
   {
     id: 'everything',
     question: 'What does Everything include?',
     answer:
-      'Sleep, Life Transitions, every other module on QHRT, and modules added after you pay. You do not pay again when new ones arrive.',
+      'Sleep, Life Transitions, every other module in the program, and modules added after you pay. You do not pay again when new ones arrive.',
   },
   {
     id: 'bundles',
@@ -57,13 +57,13 @@ const PRICING_FAQ = [
   {
     id: 'pay',
     question: 'How do I pay?',
-    answer: 'By card, through a secure checkout. Your card details go to the payment provider, not to QHRT.',
+    answer: 'By card, through a secure checkout. Your card details go to the payment provider, not to Living with Deliberate Intention.',
   },
   {
     id: 'therapy',
     question: 'Is a paid module therapy or medical care?',
     answer:
-      'No. Every QHRT module is coaching and education only. If you have a health concern, talk to a professional licensed in your state.',
+      'No. Every module is educational only. If you have a health concern, talk to a professional licensed in your state.',
   },
 ];
 

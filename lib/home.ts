@@ -144,11 +144,11 @@ export function idlePracticeNext(practiceTime?: string | null): HomeNext {
   if (practiceTime === 'morning') {
     return {
       kind: 'practice',
-      title: 'A line for this morning',
-      description: 'Write one note in your journal before the day gets loud.',
+      title: 'A short practice for this morning',
+      description: 'Pause, breathe, or settle before the day gets loud.',
       reason: 'Matched to your morning practice preference.',
-      cta: 'Journal',
-      href: '/journal',
+      cta: 'Practice',
+      href: '/practice',
     };
   }
   if (practiceTime === 'afternoon') {
@@ -213,7 +213,7 @@ const TUTORIAL_STEPS: Array<{
 }> = [
   {
     id: 'starting-out',
-    title: 'Starting out with QHRT',
+    title: 'Starting out with the program',
     description: 'What a session is like, and what to notice in your body.',
     defaultHref: '/modules/qhrt-foundation',
   },
@@ -228,12 +228,6 @@ const TUTORIAL_STEPS: Array<{
     title: 'Take a self-check',
     description: 'Answer a few questions in a focus area to get matching workbooks.',
     defaultHref: '/assessments',
-  },
-  {
-    id: 'diary',
-    title: 'Write in your journal',
-    description: 'A line about how today is going.',
-    defaultHref: '/journal',
   },
 ];
 

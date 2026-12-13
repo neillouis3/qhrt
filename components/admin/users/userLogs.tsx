@@ -4,11 +4,8 @@ import type { ReactNode } from 'react';
 import { Table } from '@heroui/react';
 import { ContentDirectory } from '@/components/admin/content/shared/ContentDirectory';
 import { USER_LOGS, type UserLogSlug } from '@/components/admin/users/userLogPaths';
-import { moodLabel } from '@/lib/diaryStats';
-import type { DiaryMood } from '@/lib/types/diary';
 
 export type UserLogs = {
-  journal: { id: string; date: string; title: string; body: string; mood: number | null }[];
   lessons: { id: string; title: string; at: string }[];
   questionnaires: { id: string; title: string; outcome: string | null; at: string }[];
   reflections: { id: string; theme: string; status: string; at: string }[];
@@ -17,7 +14,6 @@ export type UserLogs = {
 };
 
 export function userLogCount(logs: UserLogs, slug: UserLogSlug): number {
-  if (slug === 'journal') return logs.journal.length;
   if (slug === 'lessons') return logs.lessons.length;
   if (slug === 'questionnaires') return logs.questionnaires.length;
   if (slug === 'reflections') return logs.reflections.length;
@@ -38,36 +34,7 @@ function formatWhen(iso: string | null): string {
   });
 }
 
-function formatDay(iso: string | null): string {
-  if (!iso) return '—';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-}
-
-function excerpt(body: string): string {
-  const line = body.replace(/\s+/g, ' ').trim();
-  if (line.length <= 140) return line;
-  return `${line.slice(0, 137)}…`;
-}
-
 export function UserLogTable({ slug, logs }: { slug: UserLogSlug; logs: UserLogs }) {
-  if (slug === 'journal') {
-    return (
-      <LogTable label="Journal logs" empty="No journal entries." columns={['Entry', 'Date', 'Mood']}>
-        {logs.journal.map((entry) => (
-          <Table.Row key={entry.id} id={entry.id}>
-            <Table.Cell>
-              <span className="block">{entry.title}</span>
-              {entry.body ? <span className="mt-0.5 block text-xs text-muted">{excerpt(entry.body)}</span> : null}
-            </Table.Cell>
-            <Table.Cell>{formatDay(entry.date)}</Table.Cell>
-            <Table.Cell>{entry.mood ? moodLabel(entry.mood as DiaryMood) ?? '—' : '—'}</Table.Cell>
-          </Table.Row>
-        ))}
-      </LogTable>
-    );
-  }
   if (slug === 'lessons') {
     return (
       <LogTable label="Lesson logs" empty="No lessons finished." columns={['Lesson', 'Finished']}>
