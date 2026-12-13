@@ -28,6 +28,7 @@
   /* HeroUI overlays use --radius-3xl (up to 32px). Keep them on the same radius. */
   --radius-3xl: var(--radius);
   --app-navbar-height: 3.5rem;
+  --admin-sidebar-width: 16rem;
   --aid-mint: oklch(0.82 0.08 155);
   --aid-sky: oklch(0.84 0.06 230);
   --aid-sun: oklch(0.86 0.08 90);
@@ -815,6 +816,15 @@ body {
 
 .getting-started-rail {
   scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .getting-started-rail {
+    scroll-behavior: auto;
+  }
 }
 
 .getting-started-rail::-webkit-scrollbar {
@@ -1474,7 +1484,7 @@ body {
 
 .certificate-sheet {
   position: relative;
-  width: min(100%, 40rem);
+  width: min(100%, 56rem);
   margin-inline: auto;
   aspect-ratio: 297 / 210;
   container-type: inline-size;
@@ -1627,6 +1637,16 @@ body {
     background: #fff !important;
   }
 
+  .certificate-layout {
+    display: block !important;
+  }
+
+  .certificate-stage {
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+  }
+
   .certificate-sheet {
     width: 100% !important;
     max-width: none !important;
@@ -1636,5 +1656,154 @@ body {
     box-shadow: none !important;
     break-inside: avoid;
     break-after: avoid;
+  }
+}
+
+/*
+  One type scale for the landing page, member app, admin, and settings.
+  Display 32px · Page title 24px · Section 18px · Title 16px · Body 14px · Meta 12px
+*/
+.typography--h1 {
+  font-size: 2rem !important;
+  line-height: 2.5rem !important;
+  font-weight: 400 !important;
+  letter-spacing: -0.02em;
+}
+
+.typography--h2,
+.typography--h3 {
+  font-size: 1.5rem !important;
+  line-height: 2rem !important;
+  font-weight: 400 !important;
+  letter-spacing: -0.015em;
+}
+
+.typography--h4,
+.typography--h5 {
+  font-size: 1.125rem !important;
+  line-height: 1.75rem !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.01em;
+}
+
+.typography--h6 {
+  font-size: 1rem !important;
+  line-height: 1.5rem !important;
+  font-weight: 500 !important;
+}
+
+.typography--body {
+  font-size: 1rem !important;
+  line-height: 1.5rem !important;
+}
+
+.typography--body-sm {
+  font-size: 0.875rem !important;
+  line-height: 1.375rem !important;
+}
+
+.typography--body-xs {
+  font-size: 0.75rem !important;
+  line-height: 1.125rem !important;
+}
+
+/* Calmer overlays: HeroUI's default zooms down from 105% and exits in 100ms. */
+:root {
+  --ease-calm: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes overlay-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes overlay-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes overlay-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+}
+
+@keyframes overlay-sink-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+}
+
+.modal__backdrop[data-entering='true'] {
+  animation: overlay-fade-in 320ms var(--ease-calm) both;
+}
+
+.modal__backdrop[data-exiting='true'] {
+  animation: overlay-fade-out 220ms ease-in both;
+}
+
+.modal__container[data-entering='true'] {
+  animation: overlay-rise-in 380ms var(--ease-calm) both;
+}
+
+.modal__container[data-exiting='true'] {
+  animation: overlay-sink-out 220ms ease-in both;
+}
+
+.dropdown__popover[data-entering='true'],
+.popover[data-entering='true'] {
+  animation: overlay-rise-in 220ms var(--ease-calm) both;
+}
+
+.dropdown__popover[data-exiting='true'],
+.popover[data-exiting='true'] {
+  animation: overlay-fade-out 140ms ease-in both;
+}
+
+.help-panel {
+  transform-origin: bottom right;
+  transition:
+    opacity 260ms var(--ease-calm),
+    transform 360ms var(--ease-calm),
+    visibility 0s linear 0s;
+}
+
+.help-panel[data-open='false'] {
+  opacity: 0;
+  transform: translateY(12px) scale(0.96);
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 180ms ease-in,
+    transform 220ms ease-in,
+    visibility 0s linear 220ms;
+}
+
+.help-screen-in {
+  animation: overlay-rise-in 320ms var(--ease-calm) both;
+}
+
+.help-message-in {
+  animation: overlay-rise-in 280ms var(--ease-calm) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal__backdrop,
+  .modal__container,
+  .dropdown__popover,
+  .popover,
+  .help-screen-in,
+  .help-message-in {
+    animation: none !important;
+  }
+
+  .help-panel,
+  .help-panel[data-open='false'] {
+    transition: none;
+    transform: none;
   }
 }

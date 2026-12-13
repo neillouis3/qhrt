@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { Typography } from '@heroui/react';
 import LoginForm from '@/components/auth/LoginForm';
 import OnboardingWizard from '@/components/auth/OnboardingWizard';
+import { useAppSettings } from '@/hooks/useAppSettings';
 import { clearSessionCache } from '@/hooks/useSession';
 
 interface AuthScreenProps {
@@ -174,6 +175,7 @@ export default function AuthScreen({ mode }: AuthScreenProps) {
   const [fromWelcome, setFromWelcome] = useState(false);
   const leaveTimer = useRef<number | null>(null);
   const isLogin = mode === 'login';
+  const appSettings = useAppSettings();
   const [panelArt, setPanelArt] = useState<string | null>(null);
   const illustrationVisible = isLogin || phase === 'auth';
   const showWelcome = !isLogin && (phase === 'transition' || welcomeLeaving);
@@ -258,7 +260,7 @@ export default function AuthScreen({ mode }: AuthScreenProps) {
           }
           if (!data.intakeCompleted) {
             if (mode === 'signup') {
-              setPhase('onboarding');
+              setPhase('transition');
               return;
             }
             router.push('/onboarding');
@@ -308,7 +310,20 @@ export default function AuthScreen({ mode }: AuthScreenProps) {
                   </Link>
                 </Typography>
               </div>
-              <LoginForm mode={mode} onSuccess={handleSuccess} />
+              {!isLogin && (!appSettings.signupsEnabled || appSettings.maintenance.enabled) ? (
+                <div className="rounded-2xl bg-default/30 px-5 py-4">
+                  <Typography type="body-sm" className="font-medium">
+                    New sign-ups are paused
+                  </Typography>
+                  <Typography type="body-sm" color="muted" className="mt-1">
+                    {appSettings.maintenance.enabled && appSettings.maintenance.message
+                      ? appSettings.maintenance.message
+                      : 'We are not taking new accounts right now. Please check back soon.'}
+                  </Typography>
+                </div>
+              ) : (
+                <LoginForm mode={mode} onSuccess={handleSuccess} />
+              )}
             </>
           ) : (
             <div className="signup-stage">

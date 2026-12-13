@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { Button, Input, Label, TextArea, Typography } from '@heroui/react';
 import AppCard from '@/components/ui/AppCard';
-import { TestimonyAid } from '@/components/marketing/PublicAids';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { QuoteUpIcon } from '@hugeicons/core-free-icons';
 import type { Testimonial } from '@/lib/testimonials';
 
 export default function TestimonialsPage() {
@@ -43,12 +44,12 @@ export default function TestimonialsPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, body }),
       });
-      const json = (await res.json()) as { testimonial?: Testimonial; error?: string };
+      const json = (await res.json()) as { testimonial?: Testimonial; pending?: boolean; error?: string };
       if (!res.ok || !json.testimonial) {
         setError(json.error ?? 'Could not save your note.');
         return;
       }
-      setItems((current) => [json.testimonial!, ...current]);
+      if (!json.pending) setItems((current) => [json.testimonial!, ...current]);
       setName('');
       setBody('');
       setDone(true);
@@ -64,16 +65,16 @@ export default function TestimonialsPage() {
       <AppCard className="p-5 sm:p-6">
         <form onSubmit={onSubmit} className="flex flex-col gap-5">
           <div className="flex items-start gap-4">
-            <span className="flex size-16 shrink-0 items-center justify-center">
-              <TestimonyAid className="size-16" />
+            <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-accent-lighter text-primary dark:bg-primary/15">
+              <HugeiconsIcon icon={QuoteUpIcon} size={22} strokeWidth={1.5} />
             </span>
             <div className="flex min-w-0 flex-col gap-1">
               <Typography type="h4" weight="normal">
                 Share a note
               </Typography>
               <Typography type="body-sm" color="muted">
-                A sentence or two about how QHRT has been for you. It will appear on this page with
-                your name.
+                A sentence or two about how QHRT has been for you. After a quick review, it will
+                appear on this page with your name.
               </Typography>
             </div>
           </div>
@@ -108,7 +109,7 @@ export default function TestimonialsPage() {
           ) : null}
           {done ? (
             <Typography type="body-sm" color="muted">
-              Thank you. Your note is on the page.
+              Thank you. Your note will appear here once the team has read it.
             </Typography>
           ) : null}
           <Button type="submit" variant="primary" className="w-fit" isDisabled={saving}>

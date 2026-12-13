@@ -7,6 +7,15 @@ export const THROUGH_QHRT = [
   'record what you notice along the way.',
 ] as const;
 
+export const QHRT_STEPS = [
+  { verb: 'Learn', text: 'Learn about personal patterns and perspectives.' },
+  { verb: 'Notice', text: 'Notice what stands out to you.' },
+  { verb: 'Explore', text: 'Explore different ways of looking at everyday experiences.' },
+  { verb: 'Choose', text: 'Choose ideas or approaches you would like to try.' },
+  { verb: 'Experiment', text: 'Experiment with those choices in daily life.' },
+  { verb: 'Record', text: 'Record what you notice along the way.' },
+] as const;
+
 export const READY_TO_EXPLORE = {
   title: 'Ready to Explore QHRT?',
   body: 'Create an account to access the QHRT educational wellness modules and begin exploring at your own pace.',

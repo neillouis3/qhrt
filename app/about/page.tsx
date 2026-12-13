@@ -27,7 +27,7 @@ export default function AboutPage() {
       <div className="flex w-full max-w-3xl flex-col gap-16 px-6 pt-12 lg:w-[60%] lg:max-w-none lg:pt-16">
         <section className="flex flex-col gap-8">
           <div className="flex max-w-xl flex-col gap-4">
-            <Typography type="h1" weight="normal">
+            <Typography type="h3">
               About QHRT
             </Typography>
             <Typography type="body" color="muted">

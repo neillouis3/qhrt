@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { Button, Input, Label, TextArea, Typography } from '@heroui/react';
 import AppCard from '@/components/ui/AppCard';
-import { FaqAid } from '@/components/marketing/PublicAids';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { BubbleChatQuestionIcon } from '@hugeicons/core-free-icons';
 import FaqList from '@/components/marketing/FaqList';
 
 export default function FaqPage() {
@@ -47,8 +48,8 @@ export default function FaqPage() {
       <AppCard className="p-5 sm:p-6">
         <form onSubmit={onSubmit} className="flex flex-col gap-5">
           <div className="flex items-start gap-4">
-            <span className="flex size-16 shrink-0 items-center justify-center">
-              <FaqAid className="size-16" />
+            <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-accent-lighter text-primary dark:bg-primary/15">
+              <HugeiconsIcon icon={BubbleChatQuestionIcon} size={22} strokeWidth={1.5} />
             </span>
             <div className="flex min-w-0 flex-col gap-1">
               <Typography type="h4" weight="normal">

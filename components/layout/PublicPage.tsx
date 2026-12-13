@@ -15,7 +15,7 @@ export default function PublicPage({
       <div className="flex w-full max-w-3xl flex-col px-6 lg:w-[60%] lg:max-w-none">
         <section className="flex flex-col gap-8 pt-12 pb-16 lg:pt-16 lg:pb-20">
           <div className="flex max-w-xl flex-col gap-4">
-            <Typography type="h1" weight="normal">
+            <Typography type="h3">
               {title}
             </Typography>
             {intro ? (
