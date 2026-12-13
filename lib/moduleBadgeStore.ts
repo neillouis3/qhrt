@@ -99,7 +99,7 @@ export async function loadAchievementBadgeRows(
     if (isMissing(error)) return { missing: true };
     if (error) throw error;
     return new Map(
-      ((data ?? []) as BadgeRow[])
+      ((data ?? []) as unknown as BadgeRow[])
         .filter((row) => typeof row.module_id === 'string')
         .map((row) => [row.module_id, row])
     );

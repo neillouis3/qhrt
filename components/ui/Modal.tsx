@@ -48,10 +48,8 @@ export default function Modal({
         <HeroModal.Container
           size={sizeMap[size]}
           placement="center"
-          style={
-            size === 'xl'
-              ? { width: 'min(72rem, calc(100vw - 2rem))', maxWidth: 'min(72rem, calc(100vw - 2rem))' }
-              : undefined
+          className={
+            size === 'xl' ? 'w-[min(72rem,calc(100vw-2rem))] max-w-[min(72rem,calc(100vw-2rem))]' : undefined
           }
         >
           <HeroModal.Dialog

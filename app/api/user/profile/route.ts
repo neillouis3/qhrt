@@ -182,7 +182,7 @@ export async function GET(request: NextRequest) {
           .eq('user_id', userId)
       : entitlementRows;
     if (!entitlementResult.error) {
-      for (const item of entitlementResult.data ?? []) {
+      for (const item of (entitlementResult.data ?? []) as Record<string, unknown>[]) {
         if (typeof item.offer_key !== 'string') continue;
         entitlementByKey.set(item.offer_key, {
           grantedAt: timestamp(item.granted_at),

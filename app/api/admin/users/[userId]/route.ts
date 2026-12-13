@@ -104,10 +104,10 @@ export async function GET(request: NextRequest, context: { params: Promise<{ use
     .select('id, offer_key, source, granted_at, expires_at, stripe_checkout_session_id, helcim_transaction_id')
     .eq('user_id', userId);
   if (entitlementResult.error) {
-    entitlementResult = await supabaseServer
+    entitlementResult = (await supabaseServer
       .from('billing_entitlements')
       .select('id, offer_key, source, granted_at, expires_at, stripe_checkout_session_id')
-      .eq('user_id', userId);
+      .eq('user_id', userId)) as typeof entitlementResult;
   }
   const entitlements = entitlementResult.error ? [] : rowsOf(entitlementResult);
   const meta = (account.user_metadata ?? {}) as Record<string, unknown>;

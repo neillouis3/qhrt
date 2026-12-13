@@ -7,12 +7,19 @@ export function CatalogTitle({
 }: {
   title: string;
   detail?: string;
-  onOpen: () => void;
+  /** Omit when the title already sits inside a link. */
+  onOpen?: () => void;
 }) {
-  return (
-    <button type="button" onClick={onOpen} className="max-w-md text-left transition-opacity hover:opacity-70">
+  const body = (
+    <>
       <span className="block text-foreground">{title}</span>
       {detail ? <span className="mt-0.5 block truncate text-xs text-muted">{detail}</span> : null}
+    </>
+  );
+  if (!onOpen) return <span className="block max-w-md text-left">{body}</span>;
+  return (
+    <button type="button" onClick={onOpen} className="max-w-md text-left transition-opacity hover:opacity-70">
+      {body}
     </button>
   );
 }

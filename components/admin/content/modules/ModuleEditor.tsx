@@ -130,6 +130,7 @@ export function ModuleEditor({ moduleId }: { moduleId: string }) {
 
     const next = [...module.lessons];
     const [moved] = next.splice(from, 1);
+    if (!moved) return;
     next.splice(to, 0, moved);
     const lessons = next.map((item, index) => ({ ...item, position: index + 1 }));
     setModule({ ...module, lessons });
