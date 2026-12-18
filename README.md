@@ -1,156 +1,220 @@
 # QHRT Web App
 
-A Next.js-based web application that provides guided mental health resources and self-paced therapeutic programs. QHRT supports users through condition selection, intake assessments, and structured therapeutic sessions powered by configurable knowledge models.
+Self-paced educational web app for **Living with Deliberate Intention** (Foundations of Mind-Body Wellness). Members work through modules at their own pace: lessons, check-ins, guided reflection, and short practices. The program is educational. It is not medical, psychological, or other healthcare, and it is not emergency care.
 
-## Tech Stack
+This file is how to run and navigate the repo. Product intent lives in [QHRT.md](QHRT.md). Component naming lives in [components/README.md](components/README.md).
 
-- **Runtime:** [Node.js](https://nodejs.org) 22 (`.nvmrc`; `engines.node` is `>=22`)
-- **Framework:** [Next.js 16](https://nextjs.org) (App Router)
-- **UI:** [React 19](https://react.dev/), [HeroUI 3](https://www.heroui.com), [Tailwind CSS 4](https://tailwindcss.com), [Hugeicons](https://hugeicons.com), [next-themes](https://github.com/pacocoursey/next-themes)
-- **Language:** [TypeScript](https://www.typescriptlang.org/) 5
-- **Auth & data:** [Supabase](https://supabase.com) (PostgreSQL, Auth, Row-Level Security)
-- **Rate limiting:** [Upstash Redis](https://upstash.com) (optional; in-memory fallback locally)
+## Stack
+
+| Layer | What we use |
+| --- | --- |
+| Runtime | Node.js 22 (`.nvmrc`; `engines.node` is `>=22`) |
+| App | [Next.js 16](https://nextjs.org) App Router, [React 19](https://react.dev), [TypeScript](https://www.typescriptlang.org/) 5 |
+| UI | [HeroUI 3](https://www.heroui.com), [Tailwind CSS 4](https://tailwindcss.com), [Hugeicons](https://hugeicons.com), [next-themes](https://github.com/pacocoursey/next-themes) |
+| Auth and data | [Supabase](https://supabase.com) (Postgres, Auth, Row-Level Security) |
+| Payments | Helcim when configured; Stripe only if Helcim is not |
+| Email | [Resend](https://resend.com) (welcome, receipts, certificates, reminders) |
+| Voice | ElevenLabs for module listen-along; browser speech if unset |
+| Rate limits | [Upstash Redis](https://upstash.com) when configured; in-memory fallback locally |
+
+Route protection lives in `proxy.ts`. This repo does not use `middleware.ts`.
 
 ## Prerequisites
 
-- **Node.js 22** and **npm**
-- A **Supabase** project with the database schema migrated (see `supabase/` for SQL migration files)
+- Node.js 22 and npm
+- A Supabase project
+- The SQL files in `supabase/` applied in filename order (see [Database](#database))
 
-## Getting Started
-
-### 1. Clone & install dependencies
+## Local setup
 
 ```bash
 npm install
+cp .env.example .env.local
 ```
 
-### 2. Configure environment variables
-
-Copy `.env.example` to `.env.local` and fill in your Supabase credentials:
-
-| Variable | Description |
-|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | Your Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase anon/public JWT key |
-| `SUPABASE_SECRET_KEY` | Supabase service role key (server-side API routes) |
-| `NEXT_PUBLIC_APP_ORIGIN` | *(Optional)* App origin for CSRF origin checks. Auto-derived from the request when unset. |
-| `UPSTASH_REDIS_REST_URL` | *(Optional)* Upstash Redis URL for distributed rate limiting. An in-memory fallback is used when unset (single-process only). |
-| `UPSTASH_REDIS_REST_TOKEN` | *(Optional)* Upstash Redis token, used with `UPSTASH_REDIS_REST_URL`. |
-
-### 3. Set up the database
-
-Run the SQL migration files in `supabase/` in order via the [Supabase SQL Editor](https://supabase.com/dashboard/project/_/sql):
-
-```
-supabase/000_user_roles_and_progress.sql
-supabase/001_condition_library_schema.sql
-supabase/002_content_layer_seed.sql
-supabase/003_conversation_framework_schema.sql
-supabase/004_sleep_knowledge_model_seed.sql
-supabase/005_therapeutic_engine_schema.sql
-supabase/006_body_composition_seed.sql
-supabase/007_mood_logs_and_ratings.sql
-supabase/008_diary_entries.sql
-supabase/009_assessment_engine.sql
-supabase/010_learning_modules.sql
-supabase/011_user_avatars.sql
-supabase/012_module_lesson_completions.sql
-supabase/013_body_composition_module.sql
-supabase/014_testimonials.sql
-supabase/015_faq_questions.sql
-supabase/016_us_disclaimers.sql
-supabase/017_assessment_kind_and_readiness.sql
-supabase/018_readiness_session_gate.sql
-supabase/019_module_presentations.sql
-```
-
-### 4. Run the development server
+Fill in `.env.local` (see [Environment](#environment)), apply the database migrations, then:
 
 ```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+Open [http://localhost:3000](http://localhost:3000).
 
-### Supabase Auth URLs (password reset)
+`next.config.ts` can list `allowedDevOrigins` so another device on the same network can load dev assets. Add that device’s host if the browser refuses `/_next` files.
 
-In the [Supabase dashboard](https://supabase.com/dashboard) → **Authentication** → **URL Configuration**:
+### Scripts
 
-- **Site URL:** your app origin (e.g. `http://localhost:3000` locally, or the value of `NEXT_PUBLIC_APP_ORIGIN` in production).
-- **Redirect URLs:** allow `{origin}/reset-password` for each environment (e.g. `http://localhost:3000/reset-password` and `https://your-domain.com/reset-password`).
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Development server |
+| `npm run build` | Production build |
+| `npm start` | Serve the production build |
+| `npm run lint` | ESLint |
+| `npm run lint:fix` | ESLint with fixes |
+| `npm run format` | Prettier write |
+| `npm run format:check` | Prettier check |
 
-Forgot-password emails use `redirectTo` = `{NEXT_PUBLIC_APP_ORIGIN or request origin}/reset-password`. If reset links fail or land on the wrong host, check these settings first.
+## Environment
 
-## npm Scripts
+Copy names and comments from `.env.example`. Never commit `.env.local`. Never prefix a secret with `NEXT_PUBLIC_`.
 
-| Script | Description |
-|---|---|
-| `npm run dev` | Start the development server |
-| `npm run build` | Build for production |
-| `npm start` | Start the production server |
-| `npm run lint` | Run ESLint |
-| `npm run lint:fix` | Auto-fix ESLint issues |
-| `npm run format` | Format code with Prettier |
-| `npm run format:check` | Check formatting without writing |
+### Required
 
-## Project Structure
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase anon / publishable key (browser and user-scoped server calls) |
+| `SUPABASE_SECRET_KEY` | Service-role key. Server only. Used by admin and privileged API routes. |
+
+### App URLs
+
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_APP_ORIGIN` | Canonical app origin. Used for CSRF checks and auth redirects. If unset, the request origin is used. |
+| `NEXT_PUBLIC_SITE_ORIGIN` | Marketing origin. Set **with** `NEXT_PUBLIC_APP_ORIGIN` (different hosts) to split the public site and the signed-in app. |
+| `AUTH_COOKIE_DOMAIN` | Optional parent domain for the shared login cookie when the two hosts do not already share one. |
+
+Example split: `https://example.com` (marketing) and `https://app.example.com` (app). With either origin unset, every page is served from the host that received the request.
+
+### Supabase Auth URLs
+
+In the Supabase dashboard → **Authentication** → **URL Configuration**:
+
+- **Site URL:** `NEXT_PUBLIC_APP_ORIGIN`, or `http://localhost:3000` locally.
+- **Redirect URLs:** `{origin}/reset-password` and `{origin}/auth/callback` for each environment.
+
+Forgot-password mail uses `redirectTo` = `{origin}/reset-password`. Google sign-in uses `{origin}/auth/callback`.
+
+Google itself is configured in Supabase → **Authentication** → **Providers** → **Google**. The Google Cloud authorized redirect URI is `{NEXT_PUBLIC_SUPABASE_URL}/auth/v1/callback`.
+
+### Optional services
+
+| Variable | Purpose |
+| --- | --- |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Distributed rate limits. Unset = in-memory limiter (one process; fine locally). |
+| `GEO_ACCESS_CODE` | Server-only passphrase that lets the team open the site from Canada. Required in production. |
+| `GEO_FORCE_COUNTRY` | Set to `CA` to preview `/unavailable` locally. Leave unset in normal development. |
+| `HELCIM_API_TOKEN`, `HELCIM_WEBHOOK_VERIFIER`, `HELCIM_CURRENCY` | Preferred checkout. Webhook URL is `/api/billing/webhook` (https, and the path must not contain the word Helcim). |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Used only when Helcim is not configured. |
+| `BILLING_DEMO` | `1` forces the in-app demo checkout even if a processor key is set. |
+| `BILLING_SIGNING_SECRET` | Optional signing secret for entitlements when billing tables are missing. |
+| `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO` | Member email. Without a key, sends are recorded in `email_log` as skipped. `EMAIL_FROM` must use a domain verified in Resend. |
+| `CRON_SECRET` | Bearer token Vercel sends to `GET /api/cron/reminders`. Schedule is in `vercel.json` (`0 15 * * *`). |
+| `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID` | Server-only listen-along voice. Without a key, slides use the browser’s speech. |
+
+## Database
+
+Apply every file in `supabase/` whose name does **not** end in `.down.sql`, in filename order, in the [Supabase SQL editor](https://supabase.com/dashboard/project/_/sql) or via the Supabase CLI. `.down.sql` files undo a migration. They are not part of a new database.
+
+Two files share the `016` prefix. Filename order runs `016_readiness_checks.sql` before `016_us_disclaimers.sql`. Run both.
+
+What the sequence covers, in order:
+
+| Files | What they add |
+| --- | --- |
+| `000`–`008` | Roles, progress, condition library, conversation framework, sleep seed, therapeutic-engine schema, body-composition seed, mood, diary |
+| `009`–`019` | Assessments, learning modules, avatars, lesson completions, testimonials, FAQ questions, readiness, presentations |
+| `020`–`024` | Access rules, pathway scoring, reflection library, billing, Helcim |
+| `025`–`032` | Completion records, certificates, achievement badges |
+| `033`–`035` | Admin tiers, private admin notes, payment rows |
+| `036`–`047` | Legacy support tables, announcements, app settings, moderation, pricing, notifications, email log, content publishing, module podcast |
+
+New schema changes get the next number, with a matching `.down.sql` when the change is reversible. Do not edit a migration that has already been applied to a shared database; add a new file.
+
+## How the app is split
+
+### Public site
+
+`/`, `/about`, `/right-for-me`, `/faq`, `/testimonials`, `/pricing`, `/contact`, `/terms`, `/privacy`.
+
+Wording on these pages comes from code defaults in `lib/siteContentSchema.ts`, overridden by the `site_content` row in `app_settings`. Owners edit text (not layout, icons, or images) at **Site content**. Save publishes. The preview pane shows unsaved wording only inside that admin’s framed preview.
+
+### Member app
+
+Signed-in members. Admins are sent to `/dashboard` instead.
+
+| Area | Routes |
+| --- | --- |
+| Home | `/home` |
+| Onboarding | `/onboarding`, `/starting-out` |
+| Lessons | `/lessons`, `/modules/[slug]`, `/modules/[slug]/[position]`, themes, certificate |
+| Check-ins | `/assessments`, `/assessments/[slug]` |
+| Reflection | `/reflection` |
+| Practices | `/practice`, `/pause`, `/breathe`, `/wind-down` and its exercises |
+| Listen | `/listen` |
+| Profile | `/profile`, certificates |
+| Packages | `/packages`, `/packages/confirm` |
+| Settings | `/settings` (account, appearance, notifications, billing, data, help) |
+| Help | Floating button FAQ on member pages. Topics and links only; there is no open-text chat and no in-app inbox. |
+
+Foundation stays open with an account. Other modules open when a package that includes them is unlocked. Offers live in `lib/billing/catalog.ts` (`included`, per-module, and the full `program` bundle). Checkout is Helcim, Stripe, or the demo processor.
+
+`/diary` and `/journal` are retired. `proxy.ts` redirects those pages to `/home` and returns 404 for their APIs. Do not link to them.
+
+### Admin
+
+Requires `user_roles.role = 'admin'`.
+
+| Tier | Who | What they can open |
+| --- | --- | --- |
+| `0` owner | Full admin | Everything below, plus Users, Admins, Activity, Broadcasts, Offers, Site content, Platform |
+| `1` content | Content admin | Dashboard, Content, Insights, Your activity, Announcements, Moderation. Owner-only paths redirect to `/content`. |
+
+| Area | Route |
+| --- | --- |
+| Dashboard | `/dashboard`, `/dashboard/needs-a-look` |
+| Content | `/content` (modules, lessons, assessments, workbooks, reflection themes) |
+| Users | `/users`, `/users/[userId]` (profile, billing, intake, logs, private note) |
+| Admins | `/admins` |
+| Activity | `/activity` (owner audit log), `/your-activity` |
+| Insights | `/analytics` |
+| Announcements | `/announcements` |
+| Broadcasts | `/broadcasts` (notification bell, not an inbox thread) |
+| Moderation | `/moderation` |
+| Offers | `/offers` |
+| Site content | `/site-content` |
+| Platform | `/platform` (maintenance, signups, feature switches) |
+
+Platform feature switches can turn off breathe, wind-down, reflection, and practice. Maintenance mode sends members to `/maintenance`.
+
+### Auth
+
+`/login`, `/signup`, `/reset-password`. Old `/auth/login` and `/auth/signup` redirect to these. Authenticated members leave login/signup for `/home` (or stay on reset-password). Authenticated admins go to `/dashboard`.
+
+## Access control
+
+1. `proxy.ts` checks the session cookie and `user_roles` before serving admin, member, and settings pages.
+2. API routes check the user again (`requireUser`, `readAdmin`, `requireOwner` in `lib/adminAccess.ts` and `lib/adminAuth.ts`). The proxy does not authorize API calls.
+3. Mutating admin requests must pass the CSRF origin check in `lib/csrf.ts`.
+4. Postgres Row-Level Security applies to the anon key. The service-role client bypasses RLS and must stay on the server.
+5. Login, signup, and sensitive admin actions are rate-limited in `lib/rateLimiter.ts`.
+6. `lib/apiError.ts` returns a generic message to the client and logs the real error on the server.
+7. Security headers are set in `next.config.ts`. `X-Frame-Options` is `SAMEORIGIN` so the site-content preview can frame the public pages. Other sites still cannot frame the app.
+
+Requests whose country is Canada are sent to `/unavailable` until `GEO_ACCESS_CODE` is entered. That gate is off in local development unless `GEO_FORCE_COUNTRY=CA`.
+
+## Repository map
 
 ```
-├── app/                       # Next.js App Router pages & API routes
-│   ├── (admin)/               # Admin dashboard, users, content, analytics
-│   ├── (auth)/                # /login and /signup
-│   ├── (user)/                # Home, sessions, journeys, diary, assessments, settings
-│   └── api/                   # REST API routes (auth, admin, conversation, etc.)
-├── components/                # Shared React components
-│   ├── admin/                 # Admin-specific UI (sidebar, content tabs, search)
-│   ├── conversation/          # Conversation & session UI
-│   ├── therapeutic/           # Therapeutic engine UI
-│   ├── LandingCta.tsx         # Client-side landing page CTA (session-aware)
-│   └── ...                    # Navbar, Home, coaching audits, sessions, etc.
-├── hooks/                     # Custom React hooks (useSession, useNavigationGuard)
-├── lib/                       # Utilities & clients
-│   ├── supabaseClient.ts      # Supabase client setup (anon + service role)
-│   ├── adminAuth.ts           # Admin authentication helpers
-│   ├── apiError.ts            # Safe error mapping for API responses (no message leaks)
-│   ├── rateLimiter.ts         # Rate limiting (Upstash Redis or in-memory fallback)
-│   ├── csrf.ts                # CSRF origin validation for mutating requests
-│   ├── conversationEngine.ts  # Conversation logic
-│   ├── therapeuticEngine.ts   # Therapeutic engine logic
-│   └── types/                 # Shared TypeScript types (conversation, therapeutic engine)
-├── proxy.ts                   # Auth/role routing proxy (middleware convention)
-├── supabase/                  # Database migrations & seed data (000–008)
-└── public/                    # Static assets
+app/
+  (admin)/          Admin pages
+  (auth)/           Login, signup, reset password
+  (user)/           Member pages
+  api/              Route handlers (auth, billing, modules, admin, cron)
+  page.tsx          Public landing pages (about, pricing, faq, …)
+components/         UI. See components/README.md
+hooks/              Client hooks (session, settings, nav)
+lib/                Server and shared logic (modules, billing, email, content, auth)
+proxy.ts            Request gate: geo, host split, retired journal, roles
+supabase/           Numbered SQL migrations and their .down.sql counterparts
+public/             Static images
 ```
 
-## Architecture Overview
+Content for lessons is stored in Supabase and edited in admin, not hardcoded into page components. Public marketing copy defaults live in `lib/siteContentSchema.ts` and `lib/program.ts`.
 
-### User Flow
-1. **Landing** -> Unauthenticated users see a landing page; signed-in members go to `/home`, admins to `/dashboard`.
-2. **Intake & Condition Selection** -> New users select conditions and complete an intake assessment.
-3. **Sessions** -> Users engage with therapeutic sessions driven by knowledge models and the therapeutic engine.
+## Further reading
 
-### Admin Flow
-1. **Dashboard** -> Overview stats (total users, completions, sessions).
-2. **Users** -> View and manage user accounts and roles.
-3. **Content** -> Manage conditions, categories, knowledge models, and therapeutic engines.
-4. **Analytics** -> View usage and engagement analytics.
-
-### Authentication
-- Supabase Auth handles user sign-up, login, and session management.
-- Roles (`admin`, `user`) are stored in a `user_roles` table and enforced via Row-Level Security policies.
-- Server-side API routes use the Supabase service role key for admin operations.
-- A routing proxy (`proxy.ts`) enforces route-level access: admin routes require the `admin` role, user routes redirect admins to the dashboard, and authenticated users are redirected away from auth pages.
-
-## Security & Hardening
-
-- **Rate limiting** — Auth endpoints (login, signup) and sensitive admin operations (e.g. password reset) are rate-limited via `lib/rateLimiter.ts`. Uses Upstash Redis when configured, otherwise an in-memory fallback (single-process only).
-- **CSRF protection** — Mutating API requests are validated against the app origin (`lib/csrf.ts`).
-- **Safe error handling** — API routes return generic error messages via `lib/apiError.ts`; full error details are logged server-side only and never exposed to clients.
-- **Security headers** — Configured in `next.config.ts` for all routes.
-- **Type safety** — Strict TypeScript with `noUncheckedIndexedAccess` enabled; shared domain types live in `lib/types/`.
-
-## Learn More
-
-- [Next.js Documentation](https://nextjs.org/docs)
-- [Supabase Documentation](https://supabase.com/docs)
-- [Tailwind CSS v4 Documentation](https://tailwindcss.com/docs)
+- [QHRT.md](QHRT.md) — what the product is for
+- [components/README.md](components/README.md) — component folders and file names
+- [Next.js docs](https://nextjs.org/docs)
+- [Supabase docs](https://supabase.com/docs)
